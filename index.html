@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF70A6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Magic Colouring Book</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #FFF6EC;
+      --panel: #FFFFFF;
+      --panel-border: #F2DEC8;
+      --shadow: 0 4px 0 rgba(168, 126, 92, 0.22);
+      --shadow-pressed: 0 1px 0 rgba(168, 126, 92, 0.22);
+      --accent: #FF70A6;
+      --accent-2: #52B788;
+      --ink: #2C2A4A;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: var(--bg);
+      font-family: "Comic Sans MS", "Fredoka", "Nunito", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+
+    /* Main responsive workspace */
+    #app {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      padding: 8px;
+      gap: 8px;
+      grid-template-columns: 124px 1fr 124px;
+      grid-template-rows: 1fr;
+      grid-template-areas: "tools stage palette";
+      align-items: stretch;
+      justify-items: stretch;
+    }
+
+    /* Left tool rail */
+    .panel {
+      background: var(--panel);
+      border: 3px solid var(--panel-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 8px;
+    }
+
+    #tools-panel {
+      grid-area: tools;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-rows: minmax(42px, 1fr);
+      gap: 7px;
+      align-content: stretch;
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 3px solid #EBD8C5;
+      border-radius: 15px;
+      background: #FFFBF6;
+      color: var(--ink);
+      cursor: pointer;
+      padding: 4px;
+      box-shadow: 0 3px 0 #E0C7AE;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+      touch-action: none;
+      min-height: 44px;
+    }
+
+    .tool-btn:active {
+      transform: translateY(2px) scale(0.97);
+      box-shadow: 0 1px 0 #E0C7AE;
+    }
+
+    .tool-btn svg {
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+
+    .tool-btn.active {
+      background: #FFE5F0;
+      border-color: #FF5C98;
+      box-shadow: 0 3px 0 #D93B77;
+    }
+
+    .tool-btn.gallery-btn {
+      background: linear-gradient(180deg, #FFE66D 0%, #FFD13B 100%);
+      border-color: #E8A800;
+      box-shadow: 0 4px 0 #CC9200;
+      font-weight: 800;
+      font-size: 14px;
+      color: #4A3200;
+    }
+    .tool-btn.gallery-btn:active {
+      box-shadow: 0 1px 0 #CC9200;
+    }
+
+    .tool-btn.rainbow-btn.active {
+      background: linear-gradient(135deg, #FFD1DC, #FFF3B0, #CAFFBF, #BDE0FE, #E0C3FC);
+      border-color: #9B5DE5;
+      box-shadow: 0 3px 0 #7B3EC4;
+    }
+
+    /* Stay-in-lines toggle */
+    .tool-btn.lines-btn {
+      font-weight: 800;
+      font-size: 12px;
+      background: #F4F2F0;
+      border-color: #D2CCC6;
+      box-shadow: 0 3px 0 #BDB5AE;
+      color: #6B6560;
+    }
+    .tool-btn.lines-btn.on {
+      background: linear-gradient(180deg, #9BF6C6 0%, #5CE09D 100%);
+      border-color: #2BA86C;
+      box-shadow: 0 3px 0 #218554;
+      color: #0D472B;
+    }
+    .tool-btn.lines-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Brush size selector strip */
+    .size-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: #FFFBF6;
+      border: 3px solid #EBD8C5;
+      border-radius: 15px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .size-btn {
+      flex: 1;
+      height: 100%;
+      min-height: 36px;
+      border: 2px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      touch-action: none;
+    }
+
+    .size-btn.active {
+      background: #FFE5F0;
+      border-color: #FF5C98;
+    }
+
+    .size-dot {
+      border-radius: 50%;
+      background: var(--ink);
+      pointer-events: none;
+    }
+
+    /* Center canvas stage */
+    #stage {
+      grid-area: stage;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      padding: 2px;
+    }
+
+    #canvas-frame {
+      position: relative;
+      background: #FFFFFF;
+      border: 4px solid #EBD3BA;
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(130, 92, 60, 0.14), 0 4px 0 #DEC1A4;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    #display-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Right colour palette */
+    #palette-panel {
+      grid-area: palette;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(8, 1fr);
+      gap: 7px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .swatch {
+      width: 100%;
+      height: 100%;
+      min-width: 40px;
+      min-height: 40px;
+      max-width: 56px;
+      max-height: 56px;
+      border-radius: 50%;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18), inset 0 -4px 0 rgba(0, 0, 0, 0.14), inset 0 4px 6px rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      touch-action: none;
+      padding: 0;
+    }
+
+    .swatch.light-swatch {
+      border-color: #D8CFC6;
+    }
+
+    .swatch.selected {
+      transform: scale(1.16);
+      border-color: #2C2A4A;
+      box-shadow: 0 0 0 3px #FFD93D, 0 5px 10px rgba(0, 0, 0, 0.22), inset 0 -4px 0 rgba(0, 0, 0, 0.12), inset 0 4px 6px rgba(255, 255, 255, 0.5);
+      z-index: 2;
+    }
+
+    .swatch.selected::after {
+      content: "";
+      position: absolute;
+      inset: 28%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+
+    /* Portrait mode (vertical tablets / phones) */
+    @media (orientation: portrait) {
+      #app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas:
+          "tools"
+          "stage"
+          "palette";
+        padding: 6px;
+        gap: 6px;
+      }
+
+      #tools-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px;
+      }
+
+      .span-2 {
+        grid-column: auto;
+      }
+
+      .tool-btn {
+        min-width: 48px;
+        min-height: 46px;
+        padding: 4px 8px;
+      }
+
+      .tool-btn svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .size-strip {
+        height: 46px;
+        min-width: 112px;
+      }
+
+      #palette-panel {
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 6px;
+        padding: 7px;
+      }
+
+      .swatch {
+        min-width: 36px;
+        min-height: 36px;
+        max-width: 50px;
+        max-height: 50px;
+      }
+    }
+
+    /* Small compact landscape tablets (e.g. 1024x600 or 800x480) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #app {
+        grid-template-columns: 112px 1fr 112px;
+        padding: 5px;
+        gap: 6px;
+      }
+      .panel {
+        padding: 6px;
+        border-radius: 14px;
+      }
+      #tools-panel {
+        gap: 5px;
+      }
+      .tool-btn {
+        min-height: 36px;
+        border-radius: 12px;
+      }
+      .tool-btn svg {
+        width: 22px;
+        height: 22px;
+      }
+      .tool-btn.gallery-btn {
+        font-size: 12px;
+      }
+      .tool-btn.lines-btn {
+        font-size: 11px;
+      }
+      #palette-panel {
+        gap: 5px;
+      }
+      .swatch {
+        min-width: 34px;
+        min-height: 34px;
+        border-width: 3px;
+      }
+    }
+
+    /* Modals (Gallery & Kid-Safe Reset Confirm) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 42, 74, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+      touch-action: none;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFF9F2;
+      border: 4px solid #F2D3B3;
+      border-radius: 26px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.25);
+      width: min(940px, 96vw);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #FFE9D6;
+      border-bottom: 3px solid #F2D3B3;
+      flex-wrap: wrap;
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .cat-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 3px solid #EBCBA8;
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #DFB992;
+      touch-action: manipulation;
+    }
+
+    .cat-btn.active {
+      background: #FF70A6;
+      border-color: #E04B84;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #B83165;
+    }
+
+    .close-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid #E05353;
+      background: #FF6B6B;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #C43B3B;
+      flex-shrink: 0;
+    }
+
+    .gallery-grid {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .page-card {
+      background: #FFFFFF;
+      border: 4px solid #EBD3BA;
+      border-radius: 20px;
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 0 #DFC0A0;
+      transition: transform 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .page-card:active {
+      transform: scale(0.96);
+    }
+
+    .page-card.current {
+      border-color: #FF5C98;
+      background: #FFF0F6;
+      box-shadow: 0 4px 0 #D93B77;
+    }
+
+    .page-card canvas {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 2px solid #F2E4D7;
+      display: block;
+    }
+
+    .page-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* Confirm reset modal */
+    .confirm-card {
+      background: #FFF9F2;
+      border: 4px solid #F2D3B3;
+      border-radius: 28px;
+      padding: 24px 28px;
+      text-align: center;
+      max-width: 360px;
+      width: 90vw;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .confirm-card h2 {
+      margin: 8px 0 18px;
+      font-size: 22px;
+      color: var(--ink);
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+    }
+
+    .big-choice {
+      width: 96px;
+      height: 72px;
+      border-radius: 22px;
+      border: 4px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #FFFFFF;
+    }
+
+    .big-choice.no {
+      background: #FF6B6B;
+      border-color: #D94848;
+      box-shadow: 0 5px 0 #B83535;
+    }
+
+    .big-choice.yes {
+      background: #52B788;
+      border-color: #369368;
+      box-shadow: 0 5px 0 #267350;
+    }
+
+    .big-choice:active {
+      transform: translateY(3px);
+    }
+
+    /* Toast badge */
+    #toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #2C2A4A;
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Left / Top Tools -->
+    <div id="tools-panel" class="panel" aria-label="Drawing Tools">
+      <button id="btn-gallery" class="tool-btn gallery-btn span-2" title="Choose Picture">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="3" y="5" width="26" height="22" rx="4" fill="#FFF" stroke="#4A3200" stroke-width="2.5"/>
+          <circle cx="11" cy="12" r="3" fill="#FF8C42"/>
+          <path d="M5 23 L12 16 L17 21 L22 15 L27 23 Z" fill="#52B788"/>
+        </svg>
+        <span>Pictures</span>
+      </button>
+
+      <button id="tool-brush" class="tool-btn active" title="Finger Brush" data-tool="brush">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M23 4 L28 9 L14 23 L9 18 Z" fill="#FF8C42" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M9 18 C5 19 4 24 4 27 C8 27 12 26 14 23 Z" fill="#FF4D6D" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <button id="tool-fill" class="tool-btn" title="Tap to Fill" data-tool="fill">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M14 6 L24 16 L14 26 L4 16 Z" fill="#45B7D1" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M11 9 C11 5 17 5 17 9" stroke="#2C2A4A" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M25 18 C25 18 29 22 29 24.5 C29 26.5 27.2 28 25 28 C22.8 28 21 26.5 21 24.5 C21 22 25 18 25 18 Z" fill="#FFD93D" stroke="#2C2A4A" stroke-width="2.2"/>
+        </svg>
+      </button>
+
+      <button id="tool-rainbow" class="tool-btn rainbow-btn" title="Magic Rainbow Sparkle" data-tool="rainbow">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M4 24 A12 12 0 0 1 28 24" stroke="#FF4D6D" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M7.5 24 A8.5 8.5 0 0 1 24.5 24" stroke="#FFD93D" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M11 24 A5 5 0 0 1 21 24" stroke="#45B7D1" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M25 6 L26.2 9.2 L29.5 10.5 L26.2 11.8 L25 15 L23.8 11.8 L20.5 10.5 L23.8 9.2 Z" fill="#FFD93D" stroke="#2C2A4A" stroke-width="1.4"/>
+        </svg>
+      </button>
+
+      <button id="tool-eraser" class="tool-btn" title="Eraser" data-tool="eraser">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M17 6 L27 16 L16 27 L9 27 L5 23 L17 6 Z" fill="#FFB3C6" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M12 13 L21 22" stroke="#2C2A4A" stroke-width="2.4"/>
+          <path d="M7 27 H27" stroke="#2C2A4A" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="size-strip span-2" aria-label="Brush Size">
+        <button class="size-btn" data-size="22" title="Small Brush">
+          <span class="size-dot" style="width: 10px; height: 10px;"></span>
+        </button>
+        <button class="size-btn" data-size="40" title="Medium Brush">
+          <span class="size-dot" style="width: 17px; height: 17px;"></span>
+        </button>
+        <button class="size-btn active" data-size="64" title="Big Brush">
+          <span class="size-dot" style="width: 25px; height: 25px;"></span>
+        </button>
+      </div>
+
+      <button id="btn-lines" class="tool-btn lines-btn on span-2" title="Keep inside the lines">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 3 L26 7 V15 C26 22 21.5 27 16 29 C10.5 27 6 22 6 15 V7 L16 3 Z" fill="#FFFFFF" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+          <path id="lines-check" d="M11 16 L14.8 19.8 L21.5 12.5" stroke="#2BA86C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="lines-label">In Lines</span>
+      </button>
+
+      <button id="btn-undo" class="tool-btn" title="Undo">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M12 10 L5 16 L12 22" stroke="#2C2A4A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M6 16 H19 C24 16 27 19 27 23 C27 25 25.5 27 23 27 H17" stroke="#2C2A4A" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button id="btn-clear" class="tool-btn" title="Start Fresh">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M8 10 H24 L22.5 27 H9.5 Z" fill="#FFD6E0" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M6 10 H26" stroke="#2C2A4A" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M12 10 V7 C12 6 13 5 14 5 H18 C19 5 20 6 20 7 V10" stroke="#2C2A4A" stroke-width="2.4"/>
+          <path d="M13 15 V22 M19 15 V22" stroke="#2C2A4A" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button id="btn-sound" class="tool-btn" title="Sound On/Off">
+        <svg id="icon-sound-on" viewBox="0 0 32 32" fill="none">
+          <path d="M6 12 H12 L19 6 V26 L12 20 H6 Z" fill="#FFD93D" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M23 11 C25.5 13.5 25.5 18.5 23 21" stroke="#2C2A4A" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M26 8 C30 12 30 20 26 24" stroke="#2C2A4A" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 32 32" fill="none" style="display:none;">
+          <path d="M6 12 H12 L19 6 V26 L12 20 H6 Z" fill="#DDD" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M23 12 L29 20 M29 12 L23 20" stroke="#FF4D6D" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button id="btn-save" class="tool-btn" title="Save Picture">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="4" y="9" width="24" height="17" rx="4" fill="#9BF6C6" stroke="#2C2A4A" stroke-width="2.4"/>
+          <path d="M11 9 L13 6 H19 L21 9" fill="#9BF6C6" stroke="#2C2A4A" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="16" cy="17.5" r="5" fill="#FFF" stroke="#2C2A4A" stroke-width="2.4"/>
+          <circle cx="16" cy="17.5" r="2" fill="#45B7D1"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Center Drawing Stage -->
+    <div id="stage">
+      <div id="canvas-frame">
+        <canvas id="display-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Right / Bottom Colour Palette -->
+    <div id="palette-panel" class="panel" aria-label="Colour Palette"></div>
+  </div>
+
+  <!-- Picture Gallery Modal -->
+  <div id="gallery-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose a picture">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="cat-tabs" id="cat-tabs">
+          <button class="cat-btn active" data-cat="all">All</button>
+          <button class="cat-btn" data-cat="animals">Animals</button>
+          <button class="cat-btn" data-cat="princess">Princess</button>
+          <button class="cat-btn" data-cat="vehicles">Cars &amp; Go!</button>
+          <button class="cat-btn" data-cat="fun">Fun</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="btn-fullscreen" class="cat-btn" title="Fullscreen" style="padding:7px 12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" stroke="#2C2A4A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="btn-close-gallery" class="close-btn" aria-label="Close">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M6 6 L18 18 M18 6 L6 18" stroke="#FFF" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- Kid-Safe Reset Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Clear picture?">
+    <div class="confirm-card">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="28" fill="#FFE5EC"/>
+        <path d="M20 22 H44 L41 48 H23 Z" fill="#FF70A6" stroke="#2C2A4A" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M16 22 H48" stroke="#2C2A4A" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M26 22 V17 C26 15.5 27 14.5 28.5 14.5 H35.5 C37 14.5 38 15.5 38 17 V22" stroke="#2C2A4A" stroke-width="3.2"/>
+      </svg>
+      <h2>Start fresh?</h2>
+      <div class="confirm-actions">
+        <button id="confirm-no" class="big-choice no" aria-label="No, keep colouring">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+            <path d="M6 6 L18 18 M18 6 L6 18" stroke="#FFF" stroke-width="3.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="confirm-yes" class="big-choice yes" aria-label="Yes, clear picture">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+            <path d="M5 13 L10 18 L19 7" stroke="#FFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">Saved!</div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS & CANVAS RESOLUTION (Optimized for smooth 60fps on budget tablets)
+    // =========================================================================
+    const ART_W = 1000;
+    const ART_H = 750;
+    const SCALE = 1.2; // 1200x900 internal buffer: crisp on Tab FE, fast & low-RAM on 3yo budget tablets
+    const BUF_W = Math.round(ART_W * SCALE);
+    const BUF_H = Math.round(ART_H * SCALE);
+    const OUTLINE_COLOR = '#26243D';
+    const OUTLINE_WIDTH = 6;
+
+    const COLORS = [
+      { name: 'Strawberry', hex: '#FF4D6D' },
+      { name: 'Orange',     hex: '#FF8C42' },
+      { name: 'Sunshine',   hex: '#FFD93D' },
+      { name: 'Lemon',      hex: '#FFF275', light: true },
+      { name: 'Grass',      hex: '#52B788' },
+      { name: 'Mint',       hex: '#4ECDC4' },
+      { name: 'Sky Blue',   hex: '#48BFE3' },
+      { name: 'Royal Blue', hex: '#4361EE' },
+      { name: 'Lavender',   hex: '#9B5DE5' },
+      { name: 'Bubblegum',  hex: '#FF70A6' },
+      { name: 'Magenta',    hex: '#F15BB5' },
+      { name: 'Peach',      hex: '#FFCBA4', light: true },
+      { name: 'Caramel',    hex: '#C68642' },
+      { name: 'Teddy',      hex: '#8D5524' },
+      { name: 'White',      hex: '#FFFFFF', light: true },
+      { name: 'Charcoal',   hex: '#3A3A52' }
+    ];
+
+    // =========================================================================
+    // 2. GENTLE SYNTHESIZED SOUNDS (Zero audio assets, works offline!)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playPop(freq = 520, duration = 0.08) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + duration);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playChime() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        const now = ctx.currentTime + idx * 0.045;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      });
+    }
+
+    function playBoing() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.13);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
+    // =========================================================================
+    // 3. VECTOR PATH HELPERS (Clean closed shapes in 1000 x 750 space)
+    // =========================================================================
+    const P = (d) => new Path2D(d);
+
+    function pCircle(cx, cy, r) {
+      const p = new Path2D();
+      p.arc(cx, cy, r, 0, Math.PI * 2);
+      p.closePath();
+      return p;
+    }
+
+    function pEllipse(cx, cy, rx, ry, rotDeg = 0) {
+      const p = new Path2D();
+      p.ellipse(cx, cy, rx, ry, (rotDeg * Math.PI) / 180, 0, Math.PI * 2);
+      p.closePath();
+      return p;
+    }
+
+    function pRoundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      const p = new Path2D();
+      p.moveTo(x + rr, y);
+      p.lineTo(x + w - rr, y);
+      p.quadraticCurveTo(x + w, y, x + w, y + rr);
+      p.lineTo(x + w, y + h - rr);
+      p.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      p.lineTo(x + rr, y + h);
+      p.quadraticCurveTo(x, y + h, x, y + h - rr);
+      p.lineTo(x, y + rr);
+      p.quadraticCurveTo(x, y, x + rr, y);
+      p.closePath();
+      return p;
+    }
+
+    function pPoly(pts) {
+      const p = new Path2D();
+      p.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]);
+      p.closePath();
+      return p;
+    }
+
+    function pStar(cx, cy, outerR, innerR, points = 5, rotDeg = -90) {
+      const p = new Path2D();
+      const step = Math.PI / points;
+      const start = (rotDeg * Math.PI) / 180;
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = start + i * step;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) p.moveTo(x, y);
+        else p.lineTo(x, y);
+      }
+      p.closePath();
+      return p;
+    }
+
+    function pHeart(cx, cy, size, rotDeg = 0) {
+      const rad = (rotDeg * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const tx = (x, y) => [cx + (x * cos - y * sin) * size, cy + (x * sin + y * cos) * size];
+      const top = tx(0, -0.32);
+      const bottom = tx(0, 0.85);
+      const l1 = tx(-0.55, -0.95), l2 = tx(-1.25, -0.15);
+      const r1 = tx(1.25, -0.15), r2 = tx(0.55, -0.95);
+      const ph = new Path2D();
+      ph.moveTo(top[0], top[1]);
+      ph.bezierCurveTo(l1[0], l1[1], l2[0], l2[1], bottom[0], bottom[1]);
+      ph.bezierCurveTo(r1[0], r1[1], r2[0], r2[1], top[0], top[1]);
+      ph.closePath();
+      return ph;
+    }
+
+    function pCloud(cx, cy, s = 1) {
+      const p = new Path2D();
+      const x = (dx) => cx + dx * s;
+      const y = (dy) => cy + dy * s;
+      p.moveTo(x(-68), y(24));
+      p.bezierCurveTo(x(-92), y(24), x(-95), y(-14), x(-64), y(-18));
+      p.bezierCurveTo(x(-58), y(-52), x(-16), y(-60), x(4), y(-36));
+      p.bezierCurveTo(x(26), y(-62), x(70), y(-44), x(68), y(-14));
+      p.bezierCurveTo(x(98), y(-10), x(94), y(24), x(66), y(24));
+      p.closePath();
+      return p;
+    }
+
+    function pArch(cx, cy, rxOuter, ryOuter, rxInner, ryInner) {
+      // Semicircular rainbow band from left to right
+      const p = new Path2D();
+      p.ellipse(cx, cy, rxOuter, ryOuter, 0, Math.PI, 0, false);
+      p.ellipse(cx, cy, rxInner, ryInner, 0, 0, Math.PI, true);
+      p.closePath();
+      return p;
+    }
+
+    // Helper for drawing cute kawaii eyes in overlay layers
+    function drawCuteEye(ctx, x, y, r = 13, lashes = false) {
+      ctx.save();
+      ctx.fillStyle = OUTLINE_COLOR;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + r * 0.28, y + r * 0.28, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      if (lashes) {
+        ctx.strokeStyle = OUTLINE_COLOR;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.9, y - r * 0.5);
+        ctx.lineTo(x - r * 1.35, y - r * 0.95);
+        ctx.moveTo(x + r * 0.9, y - r * 0.5);
+        ctx.lineTo(x + r * 1.35, y - r * 0.95);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Helper for sun rays in background
+    function addSunRegions(list, cx, cy, r) {
+      const rays = 8;
+      for (let i = 0; i < rays; i++) {
+        const a = (i * Math.PI * 2) / rays;
+        const x1 = cx + Math.cos(a - 0.19) * (r + 6);
+        const y1 = cy + Math.sin(a - 0.19) * (r + 6);
+        const x2 = cx + Math.cos(a) * (r + 34);
+        const y2 = cy + Math.sin(a) * (r + 34);
+        const x3 = cx + Math.cos(a + 0.19) * (r + 6);
+        const y3 = cy + Math.sin(a + 0.19) * (r + 6);
+        list.push({ path: pPoly([[x1, y1], [x2, y2], [x3, y3]]) });
+      }
+      list.push({ path: pCircle(cx, cy, r) });
+    }
+
+    function addDaisyRegions(list, cx, cy, petalCount, petalR, centerR, stemTopY, groundY) {
+      // Stem
+      list.push({ path: pRoundRect(cx - 8, stemTopY, 16, groundY - stemTopY + 12, 8) });
+      // Two cute leaves
+      const midY = (stemTopY + groundY) * 0.54;
+      list.push({ path: pEllipse(cx - 32, midY, 28, 13, 25) });
+      list.push({ path: pEllipse(cx + 32, midY + 12, 28, 13, -25) });
+      // Petals
+      for (let i = 0; i < petalCount; i++) {
+        const a = (i * Math.PI * 2) / petalCount;
+        const px = cx + Math.cos(a) * (centerR + petalR * 0.65);
+        const py = cy + Math.sin(a) * (centerR + petalR * 0.65);
+        list.push({ path: pEllipse(px, py, petalR, petalR * 0.62, (a * 180) / Math.PI) });
+      }
+      // Center
+      list.push({ path: pCircle(cx, cy, centerR) });
+    }
+
+    // =========================================================================
+    // 4. THE 12 HAND-CRAFTED COLOURING PAGES
+    //    (Index 0 is always the full-page background, auto-added on build!)
+    // =========================================================================
+    const PAGES = [
+      // -----------------------------------------------------------------------
+      // 1. CUTE KITTY CAT
+      // -----------------------------------------------------------------------
+      {
+        id: 'kitty',
+        title: 'Cute Kitty',
+        cat: 'animals',
+        build() {
+          const r = [];
+          // Floor hill
+          r.push({ path: P('M -10 610 Q 500 560 1010 610 L 1010 760 L -10 760 Z') });
+          // Cute floating hearts
+          r.push({ path: pHeart(160, 175, 42, -12) });
+          r.push({ path: pHeart(835, 165, 48, 14) });
+          r.push({ path: pHeart(865, 315, 28, -8) });
+          // Yarn ball on left
+          r.push({ path: pCircle(200, 575, 62) });
+          // Curled tail on right
+          r.push({ path: P('M 580 555 C 675 585 785 520 770 430 C 758 365 690 365 680 412 C 672 448 725 462 715 495 C 702 532 630 530 578 505 Z') });
+          // Outer back paws
+          r.push({ path: pEllipse(365, 595, 54, 34, -8) });
+          r.push({ path: pEllipse(600, 595, 54, 34, 8) });
+          // Chubby body
+          r.push({ path: pEllipse(482, 505, 132, 132, 0) });
+          // Tummy patch
+          r.push({ path: pEllipse(482, 520, 76, 86, 0) });
+          // Front paws
+          r.push({ path: pEllipse(428, 615, 44, 32, 0) });
+          r.push({ path: pEllipse(536, 615, 44, 32, 0) });
+          // Outer ears
+          r.push({ path: P('M 342 265 L 332 115 L 442 195 Z') });
+          r.push({ path: P('M 622 265 L 632 115 L 522 195 Z') });
+          // Inner ears
+          r.push({ path: P('M 358 242 L 354 148 L 418 198 Z') });
+          r.push({ path: P('M 606 242 L 610 148 L 546 198 Z') });
+          // Big round head
+          r.push({ path: pEllipse(482, 290, 152, 128, 0) });
+          // Cute forehead tabby stripes
+          r.push({ path: pRoundRect(469, 168, 26, 48, 13) });
+          r.push({ path: pEllipse(432, 194, 11, 24, -18) });
+          r.push({ path: pEllipse(532, 194, 11, 24, 18) });
+          // Collar & bell
+          r.push({ path: P('M 378 392 Q 482 436 586 392 L 578 424 Q 482 466 386 424 Z') });
+          r.push({ path: pCircle(482, 446, 26) });
+          // Rosy cheeks
+          r.push({ path: pCircle(382, 324, 24) });
+          r.push({ path: pCircle(582, 324, 24) });
+          // Cute triangle nose
+          r.push({ path: P('M 464 308 Q 482 300 500 308 Q 492 328 482 330 Q 472 328 464 308 Z') });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 424, 286, 16, false);
+              drawCuteEye(ctx, 540, 286, 16, false);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              // Kitty 'w' mouth
+              ctx.beginPath();
+              ctx.moveTo(482, 330);
+              ctx.lineTo(482, 344);
+              ctx.moveTo(454, 342);
+              ctx.quadraticCurveTo(468, 360, 482, 344);
+              ctx.quadraticCurveTo(496, 360, 510, 342);
+              ctx.stroke();
+              // Whiskers
+              ctx.beginPath();
+              ctx.moveTo(356, 305); ctx.lineTo(290, 294);
+              ctx.moveTo(354, 325); ctx.lineTo(286, 328);
+              ctx.moveTo(362, 345); ctx.lineTo(298, 362);
+              ctx.moveTo(608, 305); ctx.lineTo(674, 294);
+              ctx.moveTo(610, 325); ctx.lineTo(678, 328);
+              ctx.moveTo(602, 345); ctx.lineTo(666, 362);
+              ctx.stroke();
+              // Bell slot
+              ctx.beginPath();
+              ctx.moveTo(468, 452); ctx.lineTo(496, 452);
+              ctx.stroke();
+              // Yarn ball swirl lines + stray tail
+              ctx.beginPath();
+              ctx.arc(200, 575, 40, -0.6, 1.4);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(190, 565, 36, 1.8, 3.8);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(145, 608);
+              ctx.bezierCurveTo(105, 625, 118, 660, 74, 650);
+              ctx.stroke();
+              // Paw toe ticks
+              ctx.beginPath();
+              ctx.moveTo(416, 632); ctx.lineTo(416, 644);
+              ctx.moveTo(440, 632); ctx.lineTo(440, 644);
+              ctx.moveTo(524, 632); ctx.lineTo(524, 644);
+              ctx.moveTo(548, 632); ctx.lineTo(548, 644);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 2. MAGICAL UNICORN
+      // -----------------------------------------------------------------------
+      {
+        id: 'unicorn',
+        title: 'Unicorn',
+        cat: 'animals',
+        build() {
+          const r = [];
+          // Meadow hill
+          r.push({ path: P('M -10 595 Q 500 545 1010 595 L 1010 760 L -10 760 Z') });
+          // Background clouds & stars
+          r.push({ path: pCloud(125, 118, 0.80) });
+          r.push({ path: pCloud(835, 138, 0.92) });
+          r.push({ path: pStar(130, 320, 34, 15) });
+          r.push({ path: pStar(860, 315, 38, 17) });
+          r.push({ path: pStar(535, 120, 32, 14) });
+          // Flowing rainbow tail (3 separate wavy locks)
+          r.push({ path: P('M 665 445 C 745 415 805 465 790 540 C 775 595 725 605 700 572 C 722 552 738 515 720 486 C 705 465 672 475 655 470 Z') });
+          r.push({ path: P('M 660 470 C 725 465 758 518 730 578 C 708 622 652 622 642 585 C 672 574 692 536 678 508 C 668 492 652 496 645 492 Z') });
+          r.push({ path: P('M 650 492 C 696 502 706 558 672 602 C 648 632 608 622 608 592 C 632 582 648 548 638 524 Z') });
+          // Back legs
+          r.push({ path: pRoundRect(420, 520, 48, 132, 18) });
+          r.push({ path: pRoundRect(576, 520, 48, 132, 18) });
+          // Back hooves
+          r.push({ path: pRoundRect(418, 624, 52, 34, 10) });
+          r.push({ path: pRoundRect(574, 624, 52, 34, 10) });
+          // Pony body + neck
+          r.push({ path: P('M 335 355 C 325 435 348 552 460 558 L 585 558 C 670 558 700 475 670 422 C 642 375 552 382 472 388 C 446 390 434 358 432 315 L 348 315 Z') });
+          // Front legs
+          r.push({ path: pRoundRect(374, 535, 50, 140, 18) });
+          r.push({ path: pRoundRect(528, 535, 50, 140, 18) });
+          // Front hooves
+          r.push({ path: pRoundRect(372, 646, 54, 34, 10) });
+          r.push({ path: pRoundRect(526, 646, 54, 34, 10) });
+          // Cute star mark on hip
+          r.push({ path: pStar(590, 472, 34, 16) });
+          // Flowing mane (4 separate colourable locks!)
+          r.push({ path: P('M 424 235 C 488 232 518 286 484 330 C 464 354 434 342 426 322 C 448 308 446 278 418 268 Z') });
+          r.push({ path: P('M 432 292 C 504 294 532 356 492 396 C 466 420 436 404 432 384 C 460 374 460 342 428 328 Z') });
+          r.push({ path: P('M 436 346 C 504 354 522 414 480 444 C 454 462 424 442 426 422 C 452 414 456 388 430 378 Z') });
+          // Horn (3 separate striped segments!)
+          r.push({ path: P('M 275 215 L 222 108 L 312 184 Z') });
+          r.push({ path: P('M 254 173 L 222 108 L 281 157 Z') });
+          r.push({ path: P('M 239 142 L 222 108 L 253 133 Z') });
+          // Outer & inner ear
+          r.push({ path: P('M 378 212 L 424 146 L 430 226 Z') });
+          r.push({ path: P('M 393 206 L 418 168 L 421 214 Z') });
+          // Cute unicorn head & snout
+          r.push({ path: P('M 284 218 C 325 182 408 188 436 244 C 454 282 436 336 392 352 C 350 366 308 360 274 366 C 228 374 202 346 206 312 C 210 278 248 250 284 218 Z') });
+          // Forehead hair tuft
+          r.push({ path: P('M 318 194 C 362 174 416 196 410 242 C 392 262 354 248 338 228 C 322 218 310 212 318 194 Z') });
+          // Rosy cheek
+          r.push({ path: pCircle(332, 314, 22) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 342, 266, 15, true);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5;
+              ctx.lineCap = 'round';
+              // Cute smile
+              ctx.beginPath();
+              ctx.moveTo(222, 336);
+              ctx.quadraticCurveTo(256, 354, 286, 332);
+              ctx.stroke();
+              // Little nostril
+              ctx.fillStyle = OUTLINE_COLOR;
+              ctx.beginPath();
+              ctx.arc(236, 304, 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 3. FRIENDLY BABY DINOSAUR
+      // -----------------------------------------------------------------------
+      {
+        id: 'dino',
+        title: 'Happy Dino',
+        cat: 'animals',
+        build() {
+          const r = [];
+          // Rolling hills
+          r.push({ path: P('M -10 595 Q 280 535 550 590 Q 790 635 1010 570 L 1010 760 L -10 760 Z') });
+          // Sun & clouds
+          addSunRegions(r, 130, 120, 52);
+          r.push({ path: pCloud(795, 135, 0.95) });
+          r.push({ path: pCloud(485, 105, 0.72) });
+          // Cute leafy bush on left
+          r.push({ path: pCloud(136, 586, 0.82) });
+          // Dino dorsal spikes along neck & back (6 distinct colourable plates!)
+          const spikes = [
+            [392, 222, -20], [412, 278, -5], [435, 332, 15],
+            [500, 368, 45], [574, 378, 70], [648, 412, 95]
+          ];
+          spikes.forEach(([sx, sy, rot]) => {
+            r.push({ path: pEllipse(sx, sy, 26, 18, rot) });
+          });
+          // Back legs
+          r.push({ path: pRoundRect(465, 535, 62, 128, 22) });
+          r.push({ path: pRoundRect(625, 535, 62, 128, 22) });
+          // Main dino body, long neck, smiling head & wagging tail
+          r.push({
+            path: P(
+              'M 285 256 C 240 250 226 196 266 168 C 304 142 384 156 402 214 ' +
+              'C 416 258 418 336 456 364 C 505 398 608 370 676 426 ' +
+              'C 722 464 786 490 865 446 C 885 434 898 462 872 496 ' +
+              'C 828 552 742 574 662 570 L 444 570 C 378 570 356 494 364 426 ' +
+              'C 368 386 356 306 336 274 C 324 256 305 258 285 256 Z'
+            )
+          });
+          // Soft tummy belly patch
+          r.push({ path: P('M 378 394 C 414 396 426 495 478 525 C 538 558 618 548 648 566 L 446 566 C 384 566 366 490 378 394 Z') });
+          // Front legs
+          r.push({ path: pRoundRect(410, 545, 68, 138, 24) });
+          r.push({ path: pRoundRect(574, 545, 68, 138, 24) });
+          // Cute dino toenails
+          r.push({ path: pCircle(424, 676, 13) });
+          r.push({ path: pCircle(450, 678, 13) });
+          r.push({ path: pCircle(588, 676, 13) });
+          r.push({ path: pCircle(614, 678, 13) });
+          // Fun polka-dot spots on dino's back & hip
+          r.push({ path: pCircle(526, 444, 28) });
+          r.push({ path: pCircle(606, 466, 34) });
+          r.push({ path: pCircle(688, 502, 22) });
+          r.push({ path: pCircle(566, 514, 18) });
+          // Rosy cheek
+          r.push({ path: pCircle(332, 224, 18) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 314, 194, 14, false);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5;
+              ctx.lineCap = 'round';
+              // Happy dino smile
+              ctx.beginPath();
+              ctx.moveTo(248, 218);
+              ctx.quadraticCurveTo(278, 242, 314, 226);
+              ctx.stroke();
+              // Cute nostril
+              ctx.fillStyle = OUTLINE_COLOR;
+              ctx.beginPath();
+              ctx.arc(266, 192, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 4. HAPPY BUTTERFLY & FLOWERS
+      // -----------------------------------------------------------------------
+      {
+        id: 'butterfly',
+        title: 'Butterfly',
+        cat: 'animals',
+        build() {
+          const r = [];
+          // Soft garden hill
+          r.push({ path: P('M -10 618 Q 500 572 1010 618 L 1010 760 L -10 760 Z') });
+          // Two blooming daisies in the corners
+          addDaisyRegions(r, 145, 520, 6, 30, 26, 560, 695);
+          addDaisyRegions(r, 855, 520, 6, 30, 26, 560, 695);
+          // Upper wings (symmetrical!)
+          r.push({ path: P('M 476 320 C 390 140 165 100 155 245 C 148 350 285 412 468 386 Z') });
+          r.push({ path: P('M 524 320 C 610 140 835 100 845 245 C 852 350 715 412 532 386 Z') });
+          // Lower wings
+          r.push({ path: P('M 472 382 C 330 370 218 446 258 538 C 296 620 442 586 482 478 Z') });
+          r.push({ path: P('M 528 382 C 670 370 782 446 742 538 C 704 620 558 586 518 478 Z') });
+          // Wing decorations (hearts & circles!)
+          r.push({ path: pHeart(292, 265, 58, -16) });
+          r.push({ path: pHeart(708, 265, 58, 16) });
+          r.push({ path: pCircle(238, 326, 25) });
+          r.push({ path: pCircle(762, 326, 25) });
+          r.push({ path: pCircle(358, 488, 44) });
+          r.push({ path: pCircle(642, 488, 44) });
+          r.push({ path: pCircle(408, 422, 20) });
+          r.push({ path: pCircle(592, 422, 20) });
+          // Antennae tips (hearts!)
+          r.push({ path: pCircle(424, 108, 22) });
+          r.push({ path: pCircle(576, 108, 22) });
+          // Striped chubby body
+          r.push({ path: pEllipse(500, 422, 44, 128, 0) });
+          r.push({ path: pRoundRect(458, 360, 84, 34, 17) });
+          r.push({ path: pRoundRect(460, 434, 80, 34, 17) });
+          // Cute round head
+          r.push({ path: pCircle(500, 266, 62) });
+          // Rosy cheeks
+          r.push({ path: pCircle(462, 282, 14) });
+          r.push({ path: pCircle(538, 282, 14) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 478, 256, 11, false);
+              drawCuteEye(ctx, 522, 256, 11, false);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5.5;
+              ctx.lineCap = 'round';
+              // Smile
+              ctx.beginPath();
+              ctx.arc(500, 272, 22, 0.2, Math.PI - 0.2);
+              ctx.stroke();
+              // Antennae stems
+              ctx.beginPath();
+              ctx.moveTo(474, 210);
+              ctx.quadraticCurveTo(454, 150, 430, 128);
+              ctx.moveTo(526, 210);
+              ctx.quadraticCurveTo(546, 150, 570, 128);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 5. SMILING PRINCESS
+      // -----------------------------------------------------------------------
+      {
+        id: 'princess',
+        title: 'Princess',
+        cat: 'princess',
+        build() {
+          const r = [];
+          // Soft royal floor carpet curve
+          r.push({ path: P('M -10 660 Q 500 620 1010 660 L 1010 760 L -10 760 Z') });
+          // Floating magic stars & hearts
+          r.push({ path: pStar(175, 195, 36, 16) });
+          r.push({ path: pHeart(160, 410, 36, -12) });
+          r.push({ path: pHeart(845, 455, 34, 12) });
+          r.push({ path: pStar(705, 118, 28, 12) });
+          // Flowing wavy hair back layer
+          r.push({ path: P('M 378 182 C 320 205 322 290 308 354 C 296 408 332 458 386 458 L 614 458 C 668 458 704 408 692 354 C 678 290 680 205 622 182 C 585 135 415 135 378 182 Z') });
+          // Left & right arms
+          r.push({ path: P('M 420 356 C 362 390 326 432 332 456 C 338 474 366 472 380 452 C 398 426 426 400 444 388 Z') });
+          r.push({ path: P('M 580 356 C 638 380 688 362 722 330 C 740 314 756 334 738 358 C 706 398 644 416 566 392 Z') });
+          // Magic wand big star (on right!)
+          r.push({ path: pStar(794, 236, 52, 23) });
+          // Puffy sleeves
+          r.push({ path: pCircle(414, 364, 42) });
+          r.push({ path: pCircle(586, 364, 42) });
+          // Big ballgown outer skirt
+          r.push({ path: P('M 442 436 L 558 436 C 638 518 688 618 708 692 Q 500 726 292 692 C 312 618 362 518 442 436 Z') });
+          // Center pleated dress panel
+          r.push({ path: P('M 470 442 L 530 442 C 562 530 582 622 590 704 Q 500 718 410 704 C 418 622 438 530 470 442 Z') });
+          // Scalloped dress hem trim (3 swoops)
+          r.push({ path: P('M 294 654 Q 350 630 412 666 L 410 704 Q 348 702 292 692 Z') });
+          r.push({ path: P('M 412 666 Q 500 632 588 666 L 590 704 Q 500 718 410 704 Z') });
+          r.push({ path: P('M 588 666 Q 650 630 706 654 L 708 692 Q 652 702 590 704 Z') });
+          // Bodice
+          r.push({ path: P('M 432 344 Q 500 374 568 344 L 558 444 L 442 444 Z') });
+          // Waist ribbon sash + bow
+          r.push({ path: pRoundRect(434, 428, 132, 32, 14) });
+          r.push({ path: pCircle(500, 444, 18) });
+          // Heart gem on bodice
+          r.push({ path: pHeart(500, 390, 26, 0) });
+          // Neck
+          r.push({ path: pRoundRect(478, 314, 44, 44, 14) });
+          // Cute round face
+          r.push({ path: pCircle(500, 242, 86) });
+          // Hair bangs (two soft parted swoops)
+          r.push({ path: P('M 414 236 C 414 170 472 152 504 166 C 482 198 448 228 414 236 Z') });
+          r.push({ path: P('M 586 236 C 586 170 528 152 496 166 C 518 198 552 228 586 236 Z') });
+          // Rosy cheeks
+          r.push({ path: pCircle(446, 266, 17) });
+          r.push({ path: pCircle(554, 266, 17) });
+          // Royal Crown
+          r.push({ path: P('M 432 162 L 424 88 L 468 128 L 500 72 L 532 128 L 576 88 L 568 162 Q 500 176 432 162 Z') });
+          // Crown jewels
+          r.push({ path: pCircle(500, 132, 14) });
+          r.push({ path: pCircle(456, 144, 10) });
+          r.push({ path: pCircle(544, 144, 10) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 466, 240, 12, true);
+              drawCuteEye(ctx, 534, 240, 12, true);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5;
+              ctx.lineCap = 'round';
+              // Happy smile
+              ctx.beginPath();
+              ctx.arc(500, 256, 24, 0.22, Math.PI - 0.22);
+              ctx.stroke();
+              // Magic wand handle
+              ctx.lineWidth = 7;
+              ctx.beginPath();
+              ctx.moveTo(732, 336);
+              ctx.lineTo(776, 268);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 6. FAIRYTALE CASTLE
+      // -----------------------------------------------------------------------
+      {
+        id: 'castle',
+        title: 'Fairy Castle',
+        cat: 'princess',
+        build() {
+          const r = [];
+          // Rolling hills
+          r.push({ path: P('M -10 615 Q 250 560 500 615 Q 750 660 1010 595 L 1010 760 L -10 760 Z') });
+          // Sun & fluffy clouds
+          addSunRegions(r, 876, 108, 44);
+          r.push({ path: pCloud(165, 125, 0.92) });
+          r.push({ path: pCloud(632, 102, 0.68) });
+          // Winding castle road
+          r.push({ path: P('M 438 625 Q 420 690 365 760 L 635 760 Q 580 690 562 625 Z') });
+          // Flags on top of 3 towers
+          r.push({ path: P('M 272 184 L 340 202 L 272 222 Z') });
+          r.push({ path: P('M 500 84 L 580 104 L 500 128 Z') });
+          r.push({ path: P('M 728 184 L 796 202 L 728 222 Z') });
+          // Center tall tower body
+          r.push({ path: pRoundRect(422, 232, 156, 220, 6) });
+          // Center pointy roof
+          r.push({ path: P('M 404 238 L 500 120 L 596 238 Z') });
+          // Main castle base wall with battlements
+          r.push({
+            path: P(
+              'M 326 392 H 366 V 422 H 404 V 392 H 452 V 422 H 482 V 392 ' +
+              'H 518 V 422 H 548 V 392 H 596 V 422 H 634 V 392 H 674 V 628 H 326 Z'
+            )
+          });
+          // Left & right towers
+          r.push({ path: pRoundRect(204, 336, 136, 292, 6) });
+          r.push({ path: pRoundRect(660, 336, 136, 292, 6) });
+          // Left & right pointy roofs
+          r.push({ path: P('M 186 342 L 272 218 L 358 342 Z') });
+          r.push({ path: P('M 642 342 L 728 218 L 814 342 Z') });
+          // Big arched castle gate (split into left & right royal doors)
+          r.push({ path: P('M 432 628 V 526 A 68 68 0 0 1 500 458 V 628 Z') });
+          r.push({ path: P('M 500 458 A 68 68 0 0 1 568 526 V 628 H 500 Z') });
+          // Arched windows on towers
+          r.push({ path: P('M 248 456 V 412 A 24 24 0 0 1 296 412 V 456 Z') });
+          r.push({ path: P('M 704 456 V 412 A 24 24 0 0 1 752 412 V 456 Z') });
+          r.push({ path: P('M 472 342 V 296 A 28 28 0 0 1 528 296 V 342 Z') });
+          // Cute heart banner shield over door
+          r.push({ path: pHeart(500, 424, 24, 0) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5.5;
+              ctx.lineCap = 'round';
+              // Flagpoles
+              ctx.beginPath();
+              ctx.moveTo(272, 218); ctx.lineTo(272, 180);
+              ctx.moveTo(500, 120); ctx.lineTo(500, 80);
+              ctx.moveTo(728, 218); ctx.lineTo(728, 180);
+              ctx.stroke();
+              // Door handles
+              ctx.fillStyle = OUTLINE_COLOR;
+              ctx.beginPath();
+              ctx.arc(482, 560, 6, 0, Math.PI * 2);
+              ctx.arc(518, 560, 6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 7. CUTE MERMAID
+      // -----------------------------------------------------------------------
+      {
+        id: 'mermaid',
+        title: 'Mermaid',
+        cat: 'princess',
+        build() {
+          const r = [];
+          // Sandy ocean floor
+          r.push({ path: P('M -10 645 Q 320 600 620 645 Q 820 670 1010 630 L 1010 760 L -10 760 Z') });
+          // Seaweed leaves
+          r.push({ path: P('M 110 660 C 82 590 128 535 104 472 C 138 505 155 585 138 660 Z') });
+          r.push({ path: P('M 164 662 C 156 605 196 565 186 520 C 212 552 214 612 192 662 Z') });
+          r.push({ path: P('M 862 665 C 836 600 882 545 864 490 C 902 528 914 602 892 665 Z') });
+          // Floating underwater bubbles
+          r.push({ path: pCircle(155, 220, 32) });
+          r.push({ path: pCircle(210, 140, 20) });
+          r.push({ path: pCircle(755, 130, 26) });
+          r.push({ path: pCircle(850, 365, 22) });
+          // Cute friendly little fish on right!
+          r.push({ path: P('M 848 242 L 904 206 L 896 278 Z') });
+          r.push({ path: pEllipse(798, 242, 56, 38, 0) });
+          // Flowing wavy mermaid hair (back layer)
+          r.push({ path: P('M 335 180 C 235 205 210 345 274 426 C 325 452 505 446 534 398 C 562 325 538 195 462 162 C 424 140 364 150 335 180 Z') });
+          // Tail fin lobes (left & right!)
+          r.push({ path: P('M 664 548 C 728 494 795 498 806 544 C 814 584 745 606 670 578 Z') });
+          r.push({ path: P('M 662 568 C 730 582 784 630 762 674 C 738 712 668 672 642 590 Z') });
+          // Sweeping mermaid tail (main silhouette + 2 fun colour stripe bands!)
+          r.push({ path: P('M 366 438 C 350 538 424 630 546 626 C 608 624 654 598 678 564 L 648 532 C 618 552 572 564 522 548 C 474 532 456 484 468 438 Z') });
+          r.push({ path: P('M 426 576 C 464 558 490 526 498 538 C 514 550 532 554 546 554 L 522 624 C 482 622 448 604 426 576 Z') });
+          r.push({ path: P('M 564 554 C 588 552 608 548 624 540 L 644 590 C 618 608 590 620 562 624 Z') });
+          // Scalloped waist peplum fins
+          r.push({ path: pEllipse(390, 444, 34, 20, -18) });
+          r.push({ path: pEllipse(444, 444, 34, 20, 18) });
+          // Arms
+          r.push({ path: P('M 358 346 C 296 340 250 306 238 276 C 228 256 254 244 268 264 C 288 294 328 312 374 318 Z') });
+          r.push({ path: P('M 468 346 C 532 344 576 314 594 282 C 606 262 630 276 614 302 C 586 346 532 376 462 374 Z') });
+          // Upper torso
+          r.push({ path: P('M 368 316 L 466 316 L 468 442 L 366 442 Z') });
+          // Seashell top (two shells!)
+          r.push({ path: pEllipse(392, 366, 30, 24, -12) });
+          r.push({ path: pEllipse(442, 366, 30, 24, 12) });
+          // Cute round face
+          r.push({ path: pCircle(416, 242, 78) });
+          // Hair bangs
+          r.push({ path: P('M 338 238 C 340 176 392 160 426 172 C 402 204 374 228 338 238 Z') });
+          r.push({ path: P('M 494 238 C 492 176 442 160 412 172 C 436 204 464 228 494 238 Z') });
+          // Starfish hair clip!
+          r.push({ path: pStar(476, 178, 34, 15, 5, -18) });
+          // Rosy cheeks
+          r.push({ path: pCircle(368, 266, 15) });
+          r.push({ path: pCircle(464, 266, 15) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawCuteEye(ctx, 386, 242, 11, true);
+              drawCuteEye(ctx, 446, 242, 11, true);
+              // Fish eye & smile
+              drawCuteEye(ctx, 772, 236, 7, false);
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 4.5;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(416, 258, 22, 0.2, Math.PI - 0.2);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(766, 252, 10, 0.3, 1.5);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 8. HAPPY LITTLE CAR
+      // -----------------------------------------------------------------------
+      {
+        id: 'car',
+        title: 'Happy Car',
+        cat: 'vehicles',
+        build() {
+          const r = [];
+          // Distant hill & road
+          r.push({ path: P('M -10 535 Q 280 465 560 525 Q 780 565 1010 500 L 1010 605 L -10 605 Z') });
+          r.push({ path: pRoundRect(-10, 595, 1020, 165, 0) });
+          // Sun & clouds
+          addSunRegions(r, 855, 115, 48);
+          r.push({ path: pCloud(195, 130, 0.95) });
+          r.push({ path: pCloud(545, 110, 0.78) });
+          // Car upper cabin roof
+          r.push({ path: P('M 255 388 C 282 252 385 215 515 215 C 632 215 718 260 755 388 Z') });
+          // Front & back windows
+          r.push({ path: P('M 294 378 C 318 282 390 250 486 248 L 486 378 Z') });
+          r.push({ path: P('M 518 248 C 606 250 676 286 710 378 L 518 378 Z') });
+          // Car lower body
+          r.push({ path: P('M 142 548 C 122 478 148 394 235 386 L 780 386 C 858 392 882 465 866 548 C 856 570 832 574 795 574 L 205 574 C 165 574 148 566 142 548 Z') });
+          // Fun side racing stripe
+          r.push({ path: pRoundRect(156, 456, 696, 36, 16) });
+          // Headlight & taillight
+          r.push({ path: pEllipse(846, 444, 24, 34, -8) });
+          r.push({ path: pEllipse(158, 444, 22, 32, 8) });
+          // Front & rear bumpers
+          r.push({ path: pRoundRect(114, 522, 62, 38, 16) });
+          r.push({ path: pRoundRect(826, 522, 66, 38, 16) });
+          // Wheels (tire + rim + center cap)
+          r.push({ path: pCircle(312, 574, 86) });
+          r.push({ path: pCircle(312, 574, 48) });
+          r.push({ path: pCircle(312, 574, 18) });
+          r.push({ path: pCircle(692, 574, 86) });
+          r.push({ path: pCircle(692, 574, 48) });
+          r.push({ path: pCircle(692, 574, 18) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 6;
+              ctx.lineCap = 'round';
+              // Door seam & handles
+              ctx.beginPath();
+              ctx.moveTo(502, 388);
+              ctx.lineTo(502, 572);
+              ctx.moveTo(454, 424);
+              ctx.lineTo(486, 424);
+              ctx.moveTo(526, 424);
+              ctx.lineTo(558, 424);
+              ctx.stroke();
+              // Road dashes
+              ctx.lineWidth = 8;
+              ctx.setLineDash([42, 36]);
+              ctx.beginPath();
+              ctx.moveTo(40, 688);
+              ctx.lineTo(960, 688);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 9. SPACE ROCKET
+      // -----------------------------------------------------------------------
+      {
+        id: 'rocket',
+        title: 'Space Rocket',
+        cat: 'vehicles',
+        build() {
+          const r = [];
+          // Big twinkling stars & crescent moon
+          r.push({ path: pStar(155, 160, 44, 19) });
+          r.push({ path: pStar(845, 535, 42, 18) });
+          r.push({ path: pStar(210, 585, 34, 15) });
+          r.push({ path: pStar(755, 120, 28, 12) });
+          // Crescent moon on left
+          r.push({ path: P('M 185 335 A 68 68 0 1 0 185 455 A 50 50 0 1 1 185 335 Z') });
+          // Ringed Planet Saturn on top right
+          r.push({ path: pCircle(825, 255, 62) });
+          r.push({ path: pEllipse(825, 268, 108, 24, -18) });
+          // Re-draw upper dome of planet so ring wraps in front cleanly!
+          r.push({ path: P('M 764 268 A 62 62 0 0 1 886 244 Q 825 258 764 268 Z') });
+          // Rocket exhaust flames (outer + inner!)
+          r.push({ path: P('M 438 552 C 416 620 456 675 500 718 C 544 675 584 620 562 552 Z') });
+          r.push({ path: P('M 466 554 C 456 602 478 638 500 666 C 522 638 544 602 534 554 Z') });
+          // Rocket side fins
+          r.push({ path: P('M 392 414 C 318 456 292 528 310 598 C 350 566 382 544 414 544 Z') });
+          r.push({ path: P('M 608 414 C 682 456 708 528 690 598 C 650 566 618 544 586 544 Z') });
+          // Rocket engine nozzle
+          r.push({ path: P('M 434 522 H 566 L 552 566 H 448 Z') });
+          // Rocket main fuselage
+          r.push({ path: P('M 500 62 C 602 146 632 292 608 452 C 598 492 586 516 574 526 H 426 C 414 516 402 492 392 452 C 368 292 398 146 500 62 Z') });
+          // Nose cone band
+          r.push({ path: P('M 500 62 C 546 100 578 148 594 196 Q 500 218 406 196 C 422 148 454 100 500 62 Z') });
+          // Lower body stripe
+          r.push({ path: P('M 392 444 Q 500 464 608 444 C 598 488 586 516 574 526 H 426 C 414 516 402 488 392 444 Z') });
+          // Center fin
+          r.push({ path: pEllipse(500, 514, 18, 56, 0) });
+          // Porthole window frame & glass
+          r.push({ path: pCircle(500, 326, 74) });
+          r.push({ path: pCircle(500, 326, 48) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              // Cute rivets around porthole
+              ctx.fillStyle = OUTLINE_COLOR;
+              for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI * 2) / 6;
+                ctx.beginPath();
+                ctx.arc(500 + Math.cos(a) * 61, 326 + Math.sin(a) * 61, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              // Window shine
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 4.5;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(500, 326, 32, -2.5, -1.6);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 10. CHOO-CHOO TRAIN
+      // -----------------------------------------------------------------------
+      {
+        id: 'train',
+        title: 'Choo-Choo',
+        cat: 'vehicles',
+        build() {
+          const r = [];
+          // Hills & rail ground
+          r.push({ path: P('M -10 565 Q 300 495 580 555 Q 810 605 1010 535 L 1010 645 L -10 645 Z') });
+          r.push({ path: pRoundRect(-10, 636, 1020, 124, 0) });
+          // Sun
+          addSunRegions(r, 875, 118, 46);
+          // 3 Puffy steam clouds floating from chimney!
+          r.push({ path: pCloud(215, 224, 0.56) });
+          r.push({ path: pCloud(320, 148, 0.78) });
+          r.push({ path: pCloud(485, 112, 0.96) });
+          // Rear carriage
+          r.push({ path: pRoundRect(640, 376, 255, 186, 18) });
+          r.push({ path: pRoundRect(624, 344, 287, 38, 16) });
+          r.push({ path: pRoundRect(674, 412, 74, 72, 12) });
+          r.push({ path: pRoundRect(786, 412, 74, 72, 12) });
+          // Engine smokestack & brass dome
+          r.push({ path: P('M 190 296 H 264 L 250 388 H 204 Z') });
+          r.push({ path: pRoundRect(178, 272, 98, 28, 12) });
+          r.push({ path: P('M 294 388 A 38 38 0 0 1 370 388 Z') });
+          // Engine boiler & cab
+          r.push({ path: pRoundRect(168, 386, 250, 174, 22) });
+          r.push({ path: pRoundRect(264, 386, 48, 174, 4) });
+          r.push({ path: pRoundRect(398, 278, 198, 282, 16) });
+          r.push({ path: pRoundRect(378, 246, 238, 38, 16) });
+          r.push({ path: pRoundRect(436, 314, 122, 96, 14) });
+          // Cowcatcher & front headlight
+          r.push({ path: P('M 168 486 L 86 588 H 178 V 486 Z') });
+          r.push({ path: pRoundRect(138, 404, 34, 54, 10) });
+          // Train base bar
+          r.push({ path: pRoundRect(156, 548, 452, 34, 12) });
+          // Wheels (big cab wheel, 2 engine wheels, 2 carriage wheels — each with hubcap!)
+          const wheels = [
+            [230, 588, 52, 24], [352, 588, 52, 24], [514, 566, 74, 36],
+            [704, 588, 52, 24], [834, 588, 52, 24]
+          ];
+          wheels.forEach(([wx, wy, ro, ri]) => {
+            r.push({ path: pCircle(wx, wy, ro) });
+            r.push({ path: pCircle(wx, wy, ri) });
+          });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 7;
+              ctx.lineCap = 'round';
+              // Coupler between engine and carriage
+              ctx.beginPath();
+              ctx.moveTo(604, 544);
+              ctx.lineTo(644, 544);
+              ctx.stroke();
+              // Track ties
+              ctx.lineWidth = 6;
+              for (let x = 35; x < 980; x += 62) {
+                ctx.beginPath();
+                ctx.moveTo(x, 640);
+                ctx.lineTo(x - 16, 668);
+                ctx.stroke();
+              }
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 11. BIRTHDAY CUPCAKE
+      // -----------------------------------------------------------------------
+      {
+        id: 'cupcake',
+        title: 'Cupcake',
+        cat: 'fun',
+        build() {
+          const r = [];
+          // Festive floating stars & hearts
+          r.push({ path: pStar(155, 195, 42, 18) });
+          r.push({ path: pStar(840, 210, 46, 20) });
+          r.push({ path: pHeart(195, 435, 38, -14) });
+          r.push({ path: pHeart(815, 445, 40, 14) });
+          r.push({ path: pCircle(255, 120, 22) });
+          r.push({ path: pCircle(750, 120, 24) });
+          // Cute serving plate
+          r.push({ path: pEllipse(500, 662, 285, 46, 0) });
+          // Fluted cupcake wrapper (5 distinct vertical colourable stripes!)
+          r.push({ path: P('M 294 426 L 348 648 Q 500 676 652 648 L 706 426 Z') });
+          r.push({ path: P('M 374 426 L 408 656 L 470 662 L 456 426 Z') });
+          r.push({ path: P('M 456 426 L 470 662 L 530 662 L 544 426 Z') });
+          r.push({ path: P('M 544 426 L 530 662 L 592 656 L 626 426 Z') });
+          // 3 stacked fluffy frosting swirls!
+          r.push({ path: P('M 262 414 C 242 356 298 318 358 326 L 642 326 C 702 318 758 356 738 414 C 722 454 662 458 618 446 C 584 462 536 466 500 454 C 464 466 416 462 382 446 C 338 458 278 454 262 414 Z') });
+          r.push({ path: P('M 318 328 C 304 268 358 228 418 236 L 582 236 C 642 228 696 268 682 328 C 668 364 606 368 564 356 C 532 370 468 370 436 356 C 394 368 332 364 318 328 Z') });
+          r.push({ path: P('M 390 238 C 384 182 444 134 504 128 C 562 136 616 182 610 238 C 594 268 544 268 500 258 C 456 268 406 268 390 238 Z') });
+          // Cherry leaf & juicy cherry on top
+          r.push({ path: pEllipse(564, 90, 34, 16, -24) });
+          r.push({ path: pCircle(500, 118, 46) });
+          // Chunky rainbow sprinkles on frosting (7 individually colourable!)
+          r.push({ path: pEllipse(352, 386, 22, 11, -24) });
+          r.push({ path: pEllipse(454, 404, 22, 11, 18) });
+          r.push({ path: pEllipse(558, 396, 22, 11, -15) });
+          r.push({ path: pEllipse(654, 384, 22, 11, 25) });
+          r.push({ path: pEllipse(408, 294, 22, 11, 20) });
+          r.push({ path: pEllipse(512, 304, 22, 11, -18) });
+          r.push({ path: pEllipse(604, 292, 22, 11, 16) });
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 6;
+              ctx.lineCap = 'round';
+              // Cherry stem
+              ctx.beginPath();
+              ctx.moveTo(500, 74);
+              ctx.quadraticCurveTo(510, 42, 542, 38);
+              ctx.stroke();
+              // Cherry shine
+              ctx.lineWidth = 4.5;
+              ctx.beginPath();
+              ctx.arc(500, 118, 28, -2.5, -1.7);
+              ctx.stroke();
+            }
+          };
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // 12. SUNNY RAINBOW & COZY COTTAGE
+      // -----------------------------------------------------------------------
+      {
+        id: 'house',
+        title: 'Rainbow House',
+        cat: 'fun',
+        build() {
+          const r = [];
+          // Big 5-band rainbow arching across the sky!
+          const bandW = 36;
+          for (let i = 0; i < 5; i++) {
+            const ro = 435 - i * bandW;
+            const ri = ro - bandW;
+            r.push({ path: pArch(500, 500, ro, ro * 0.94, ri, ri * 0.94) });
+          }
+          // Fluffy clouds at rainbow ends
+          r.push({ path: pCloud(136, 470, 1.05) });
+          r.push({ path: pCloud(864, 470, 1.05) });
+          // Happy sun in top-left
+          addSunRegions(r, 128, 112, 48);
+          // Meadow grass hill
+          r.push({ path: P('M -10 582 Q 500 534 1010 582 L 1010 760 L -10 760 Z') });
+          // Garden path
+          r.push({ path: P('M 456 626 Q 440 692 385 760 L 615 760 Q 560 692 544 626 Z') });
+          // Chimney & smoke puff (tucked cleanly under the rainbow!)
+          r.push({ path: pRoundRect(592, 276, 54, 108, 8) });
+          r.push({ path: pCloud(619, 250, 0.34) });
+          // Cottage walls
+          r.push({ path: pRoundRect(326, 412, 348, 218, 12) });
+          // Cozy pitched roof
+          r.push({ path: P('M 284 426 L 500 258 L 716 426 Z') });
+          // Arched front door
+          r.push({ path: P('M 456 630 V 534 A 44 44 0 0 1 544 534 V 630 Z') });
+          // Two cozy windows
+          r.push({ path: pRoundRect(356, 466, 74, 74, 12) });
+          r.push({ path: pRoundRect(570, 466, 74, 74, 12) });
+          // Attic round window
+          r.push({ path: pCircle(500, 356, 30) });
+          // Two cute garden flowers on left & right
+          addDaisyRegions(r, 185, 564, 5, 24, 20, 594, 696);
+          addDaisyRegions(r, 815, 564, 5, 24, 20, 594, 696);
+
+          return {
+            regions: r,
+            overlay(ctx) {
+              // Window panes
+              ctx.strokeStyle = OUTLINE_COLOR;
+              ctx.lineWidth = 5;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(393, 466); ctx.lineTo(393, 540);
+              ctx.moveTo(356, 503); ctx.lineTo(430, 503);
+              ctx.moveTo(607, 466); ctx.lineTo(607, 540);
+              ctx.moveTo(570, 503); ctx.lineTo(644, 503);
+              ctx.stroke();
+              // Doorknob
+              ctx.fillStyle = OUTLINE_COLOR;
+              ctx.beginPath();
+              ctx.arc(524, 574, 6, 0, Math.PI * 2);
+              ctx.fill();
+              // Cute smiling sun face!
+              drawCuteEye(ctx, 114, 106, 5.5, false);
+              drawCuteEye(ctx, 142, 106, 5.5, false);
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(128, 114, 14, 0.25, Math.PI - 0.25);
+              ctx.stroke();
+            }
+          };
+        }
+      }
+    ];
+
+    // Pre-build each page with region 0 = full background canvas
+    const BG_PATH = P(`M 0 0 H ${ART_W} V ${ART_H} H 0 Z`);
+    const BUILT_PAGES = PAGES.map((def) => {
+      const built = def.build();
+      return {
+        id: def.id,
+        title: def.title,
+        cat: def.cat,
+        regions: [{ path: BG_PATH, isBg: true }, ...built.regions],
+        overlay: built.overlay || null
+      };
+    });
+
+    // =========================================================================
+    // 5. DRAWING ENGINE (Exact Z-Order "Stay in the Lines" Masking!)
+    // =========================================================================
+    const displayCanvas = document.getElementById('display-canvas');
+    displayCanvas.width = BUF_W;
+    displayCanvas.height = BUF_H;
+    const displayCtx = displayCanvas.getContext('2d', { alpha: false });
+
+    function makeOffscreen(w = BUF_W, h = BUF_H) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c;
+    }
+
+    const committedCanvas = makeOffscreen();
+    const committedCtx = committedCanvas.getContext('2d');
+
+    const strokeCanvas = makeOffscreen();
+    const strokeCtx = strokeCanvas.getContext('2d');
+
+    const maskCanvas = makeOffscreen();
+    const maskCtx = maskCanvas.getContext('2d');
+
+    const lineartCanvas = makeOffscreen();
+    const lineartCtx = lineartCanvas.getContext('2d');
+
+    // Tiny 1x1 hit-test context kept at identity transform (1:1 artboard coords!)
+    const hitCtx = makeOffscreen(1, 1).getContext('2d');
+    hitCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // State
+    let currentPageIndex = 0;
+    let currentTool = 'brush'; // 'brush' | 'fill' | 'rainbow' | 'eraser'
+    let currentColor = COLORS[0].hex;
+    let brushSize = 64; // logical artboard px
+    let keepInLines = true;
+
+    // History per page: compact vector replay commands (tiny RAM, unlimited undo!)
+    const pageHistories = {};
+    const STORAGE_KEY = 'magic-colouring-book-v1';
+
+    function loadSavedHistories() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(pageHistories, parsed);
+        }
+      } catch (_) {}
+    }
+
+    let saveTimer = null;
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(pageHistories));
+        } catch (_) {
+          // Storage full or unavailable (e.g. restricted file://) — safely ignore
+        }
+      }, 450);
+    }
+
+    function getHistory(pageId) {
+      if (!pageHistories[pageId]) pageHistories[pageId] = [];
+      return pageHistories[pageId];
+    }
+
+    // Sparkle particles for playful visual feedback (cheap canvas stars)
+    const sparkles = [];
+    let rafId = null;
+    let needsRender = false;
+
+    function spawnSparkles(x, y, count = 8, color = '#FFD93D') {
+      const palette = ['#FFD93D', '#FF70A6', '#48BFE3', '#52B788', '#FFFFFF', color];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = 1.6 + Math.random() * 3.4;
+        sparkles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          r: 7 + Math.random() * 9,
+          life: 1,
+          color: palette[i % palette.length],
+          rot: Math.random() * Math.PI
+        });
+      }
+      requestRender();
+    }
+
+    function drawFourPointStar(ctx, x, y, r, rot, fill) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.34;
+        const a = (i * Math.PI) / 4;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Build crisp painter's-order lineart layer ONCE per page load!
+    // Foreground shapes erase underlying outlines inside them so there are ZERO stray lines.
+    function renderLineartTo(ctx, page, scale) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = OUTLINE_WIDTH;
+      ctx.strokeStyle = OUTLINE_COLOR;
+
+      for (let i = 1; i < page.regions.length; i++) {
+        const reg = page.regions[i];
+        // Erase any outlines from shapes behind this foreground shape
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = '#000000';
+        ctx.fill(reg.path);
+        // Stroke crisp dark outline
+        ctx.globalCompositeOperation = 'source-over';
+        if (!reg.noStroke) {
+          ctx.stroke(reg.path);
+        }
+      }
+
+      if (page.overlay) {
+        ctx.globalCompositeOperation = 'source-over';
+        page.overlay(ctx);
+      }
+    }
+
+    // Hit-test topmost region at logical artboard coords (ax, ay)
+    function hitTestRegion(page, ax, ay) {
+      for (let i = page.regions.length - 1; i >= 1; i--) {
+        if (hitCtx.isPointInPath(page.regions[i].path, ax, ay)) {
+          return i;
+        }
+      }
+      return 0; // background region
+    }
+
+    // Build exact region mask: R[regionIdx] MINUS union of all higher regions R[j] (j > regionIdx)
+    function buildRegionMask(page, regionIdx) {
+      maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      maskCtx.clearRect(0, 0, BUF_W, BUF_H);
+      maskCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+      maskCtx.globalCompositeOperation = 'source-over';
+      maskCtx.fillStyle = '#FFFFFF';
+      maskCtx.fill(page.regions[regionIdx].path);
+
+      if (regionIdx < page.regions.length - 1) {
+        maskCtx.globalCompositeOperation = 'destination-out';
+        for (let j = regionIdx + 1; j < page.regions.length; j++) {
+          maskCtx.fill(page.regions[j].path);
+        }
+      }
+      maskCtx.globalCompositeOperation = 'source-over';
+    }
+
+    // Mask only a dirty bounding box on strokeCanvas for ultra-fast 60fps painting!
+    function maskStrokeRect(minX, minY, maxX, maxY) {
+      const pad = 4;
+      const bx = Math.max(0, Math.floor((minX - pad) * SCALE));
+      const by = Math.max(0, Math.floor((minY - pad) * SCALE));
+      const bx2 = Math.min(BUF_W, Math.ceil((maxX + pad) * SCALE));
+      const by2 = Math.min(BUF_H, Math.ceil((maxY + pad) * SCALE));
+      const bw = bx2 - bx;
+      const bh = by2 - by;
+      if (bw <= 0 || bh <= 0) return;
+
+      strokeCtx.save();
+      strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      strokeCtx.beginPath();
+      strokeCtx.rect(bx, by, bw, bh);
+      strokeCtx.clip();
+      strokeCtx.globalCompositeOperation = 'destination-in';
+      strokeCtx.drawImage(maskCanvas, 0, 0);
+      strokeCtx.restore();
+    }
+
+    function drawRainbowSparkleOnStroke(x, y, size) {
+      strokeCtx.save();
+      strokeCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      strokeCtx.globalCompositeOperation = 'source-over';
+      const starR = Math.max(7, size * 0.24);
+      drawFourPointStar(strokeCtx, x, y, starR, Math.random() * Math.PI, '#FFFFFF');
+      strokeCtx.restore();
+    }
+
+    // Replay a single history command onto committedCanvas (used for Undo & page switching)
+    function replayCommand(page, cmd) {
+      if (cmd.t === 'fill') {
+        buildRegionMask(page, cmd.r);
+        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+        strokeCtx.globalCompositeOperation = 'source-over';
+        strokeCtx.fillStyle = cmd.c;
+        strokeCtx.fillRect(0, 0, BUF_W, BUF_H);
+        strokeCtx.globalCompositeOperation = 'destination-in';
+        strokeCtx.drawImage(maskCanvas, 0, 0);
+        strokeCtx.globalCompositeOperation = 'source-over';
+
+        committedCtx.setTransform(1, 0, 0, 1, 0, 0);
+        committedCtx.drawImage(strokeCanvas, 0, 0);
+        strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+        return;
+      }
+
+      if (cmd.t === 'stroke') {
+        const pts = cmd.p;
+        if (!pts || pts.length < 2) return;
+        const masked = cmd.r >= 0;
+        if (masked) buildRegionMask(page, cmd.r);
+
+        strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+        strokeCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        strokeCtx.globalCompositeOperation = 'source-over';
+        strokeCtx.lineCap = 'round';
+        strokeCtx.lineJoin = 'round';
+        strokeCtx.lineWidth = cmd.w;
+
+        if (cmd.m === 'rainbow') {
+          let hue = cmd.h || 0;
+          let accDist = 0;
+          // Initial dot
+          strokeCtx.fillStyle = `hsl(${hue}, 92%, 58%)`;
+          strokeCtx.beginPath();
+          strokeCtx.arc(pts[0], pts[1], cmd.w / 2, 0, Math.PI * 2);
+          strokeCtx.fill();
+
+          for (let i = 2; i < pts.length; i += 2) {
+            const x0 = pts[i - 2], y0 = pts[i - 1], x1 = pts[i], y1 = pts[i + 1];
+            const dist = Math.hypot(x1 - x0, y1 - y0);
+            hue = (hue + dist * 0.45) % 360;
+            strokeCtx.strokeStyle = `hsl(${hue}, 92%, 58%)`;
+            strokeCtx.beginPath();
+            strokeCtx.moveTo(x0, y0);
+            strokeCtx.lineTo(x1, y1);
+            strokeCtx.stroke();
+            accDist += dist;
+            if (accDist >= 42) {
+              accDist = 0;
+              drawFourPointStar(strokeCtx, x1, y1, Math.max(7, cmd.w * 0.22), (i * 0.7) % 3.14, '#FFFFFF');
+            }
+          }
+        } else {
+          strokeCtx.strokeStyle = cmd.c;
+          strokeCtx.fillStyle = cmd.c;
+          if (pts.length === 2) {
+            strokeCtx.beginPath();
+            strokeCtx.arc(pts[0], pts[1], cmd.w / 2, 0, Math.PI * 2);
+            strokeCtx.fill();
+          } else {
+            strokeCtx.beginPath();
+            strokeCtx.moveTo(pts[0], pts[1]);
+            for (let i = 2; i < pts.length; i += 2) {
+              strokeCtx.lineTo(pts[i], pts[i + 1]);
+            }
+            strokeCtx.stroke();
+          }
+        }
+
+        if (masked) {
+          strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+          strokeCtx.globalCompositeOperation = 'destination-in';
+          strokeCtx.drawImage(maskCanvas, 0, 0);
+          strokeCtx.globalCompositeOperation = 'source-over';
+        }
+
+        committedCtx.setTransform(1, 0, 0, 1, 0, 0);
+        committedCtx.drawImage(strokeCanvas, 0, 0);
+        strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+      }
+    }
+
+    function rebuildCommitted(page) {
+      committedCtx.setTransform(1, 0, 0, 1, 0, 0);
+      committedCtx.fillStyle = '#FFFFFF';
+      committedCtx.fillRect(0, 0, BUF_W, BUF_H);
+      const hist = getHistory(page.id);
+      for (let i = 0; i < hist.length; i++) {
+        replayCommand(page, hist[i]);
+      }
+    }
+
+    // Composite frame onto visible displayCanvas
+    function renderFrame() {
+      rafId = null;
+      needsRender = false;
+
+      displayCtx.setTransform(1, 0, 0, 1, 0, 0);
+      displayCtx.drawImage(committedCanvas, 0, 0);
+      if (isDrawing) {
+        displayCtx.drawImage(strokeCanvas, 0, 0);
+      }
+      displayCtx.drawImage(lineartCanvas, 0, 0);
+
+      if (sparkles.length > 0) {
+        displayCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const s = sparkles[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.14;
+          s.life -= 0.055;
+          s.rot += 0.12;
+          if (s.life <= 0) {
+            sparkles.splice(i, 1);
+            continue;
+          }
+          displayCtx.globalAlpha = Math.max(0, s.life);
+          drawFourPointStar(displayCtx, s.x, s.y, s.r * s.life, s.rot, s.color);
+        }
+        displayCtx.globalAlpha = 1;
+        if (sparkles.length > 0) {
+          requestRender();
+        }
+      }
+    }
+
+    function requestRender() {
+      if (rafId !== null) return;
+      needsRender = true;
+      rafId = requestAnimationFrame(renderFrame);
+    }
+
+    function loadPage(index) {
+      currentPageIndex = index;
+      const page = BUILT_PAGES[index];
+      renderLineartTo(lineartCtx, page, SCALE);
+      rebuildCommitted(page);
+      strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+      requestRender();
+    }
+
+    // =========================================================================
+    // 6. POINTER / FINGER TOUCH INTERACTION (Single-finger lock = palm safe!)
+    // =========================================================================
+    let activePointerId = null;
+    let isDrawing = false;
+    let activeRegionIdx = -1;
+    let lastX = 0, lastY = 0;
+    let currentStrokePts = null;
+    let rainbowHue = 0;
+    let rainbowStartHue = 0;
+    let rainbowSparkleDist = 0;
+
+    function pointerToArt(e) {
+      const rect = displayCanvas.getBoundingClientRect();
+      const ax = Math.max(0, Math.min(ART_W, (e.clientX - rect.left) * (ART_W / rect.width)));
+      const ay = Math.max(0, Math.min(ART_H, (e.clientY - rect.top) * (ART_H / rect.height)));
+      return [ax, ay];
+    }
+
+    function stampBrushDot(ax, ay, color, radius) {
+      strokeCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      strokeCtx.globalCompositeOperation = 'source-over';
+      strokeCtx.fillStyle = color;
+      strokeCtx.beginPath();
+      strokeCtx.arc(ax, ay, radius, 0, Math.PI * 2);
+      strokeCtx.fill();
+
+      if (activeRegionIdx >= 0) {
+        maskStrokeRect(ax - radius, ay - radius, ax + radius, ay + radius);
+      }
+    }
+
+    function drawBrushSegment(x0, y0, x1, y1, color, width) {
+      const r = width / 2;
+      strokeCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      strokeCtx.globalCompositeOperation = 'source-over';
+      strokeCtx.strokeStyle = color;
+      strokeCtx.lineWidth = width;
+      strokeCtx.lineCap = 'round';
+      strokeCtx.lineJoin = 'round';
+      strokeCtx.beginPath();
+      strokeCtx.moveTo(x0, y0);
+      strokeCtx.lineTo(x1, y1);
+      strokeCtx.stroke();
+
+      if (activeRegionIdx >= 0) {
+        maskStrokeRect(Math.min(x0, x1) - r, Math.min(y0, y1) - r, Math.max(x0, x1) + r, Math.max(y0, y1) + r);
+      }
+    }
+
+    displayCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      // Ignore secondary touches (palm / resting hand rejection!)
+      if (activePointerId !== null) return;
+
+      const page = BUILT_PAGES[currentPageIndex];
+      const [ax, ay] = pointerToArt(e);
+
+      if (currentTool === 'fill') {
+        const regIdx = hitTestRegion(page, ax, ay);
+        const fillCmd = { t: 'fill', r: regIdx, c: currentColor };
+        replayCommand(page, fillCmd);
+        getHistory(page.id).push(fillCmd);
+        scheduleSave();
+        spawnSparkles(ax, ay, 10, currentColor);
+        playChime();
+        requestRender();
+        return;
+      }
+
+      activePointerId = e.pointerId;
+      try { displayCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      isDrawing = true;
+
+      activeRegionIdx = keepInLines ? hitTestRegion(page, ax, ay) : -1;
+      if (activeRegionIdx >= 0) {
+        buildRegionMask(page, activeRegionIdx);
+      }
+
+      strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+
+      lastX = ax;
+      lastY = ay;
+      currentStrokePts = [Math.round(ax), Math.round(ay)];
+      rainbowStartHue = rainbowHue;
+      rainbowSparkleDist = 0;
+
+      const drawColor = currentTool === 'eraser'
+        ? '#FFFFFF'
+        : currentTool === 'rainbow'
+          ? `hsl(${rainbowHue}, 92%, 58%)`
+          : currentColor;
+
+      stampBrushDot(ax, ay, drawColor, brushSize / 2);
+      if (currentTool === 'rainbow') {
+        drawRainbowSparkleOnStroke(ax, ay, brushSize);
+        if (activeRegionIdx >= 0) {
+          const r = brushSize * 0.4;
+          maskStrokeRect(ax - r, ay - r, ax + r, ay + r);
+        }
+      }
+      requestRender();
+    }, { passive: false });
+
+    displayCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing || e.pointerId !== activePointerId) return;
+      e.preventDefault();
+
+      const [ax, ay] = pointerToArt(e);
+      const dist = Math.hypot(ax - lastX, ay - lastY);
+      if (dist < 2.2) return;
+
+      let drawColor;
+      if (currentTool === 'eraser') {
+        drawColor = '#FFFFFF';
+      } else if (currentTool === 'rainbow') {
+        rainbowHue = (rainbowHue + dist * 0.45) % 360;
+        drawColor = `hsl(${rainbowHue}, 92%, 58%)`;
+      } else {
+        drawColor = currentColor;
+      }
+
+      drawBrushSegment(lastX, lastY, ax, ay, drawColor, brushSize);
+
+      if (currentTool === 'rainbow') {
+        rainbowSparkleDist += dist;
+        if (rainbowSparkleDist >= 42) {
+          rainbowSparkleDist = 0;
+          drawRainbowSparkleOnStroke(ax, ay, brushSize);
+          if (activeRegionIdx >= 0) {
+            const r = brushSize * 0.4;
+            maskStrokeRect(ax - r, ay - r, ax + r, ay + r);
+          }
+        }
+      }
+
+      currentStrokePts.push(Math.round(ax), Math.round(ay));
+      lastX = ax;
+      lastY = ay;
+      requestRender();
+    }, { passive: false });
+
+    function finishStroke(e) {
+      if (!isDrawing || e.pointerId !== activePointerId) return;
+      isDrawing = false;
+      activePointerId = null;
+
+      committedCtx.setTransform(1, 0, 0, 1, 0, 0);
+      committedCtx.drawImage(strokeCanvas, 0, 0);
+      strokeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      strokeCtx.clearRect(0, 0, BUF_W, BUF_H);
+
+      const page = BUILT_PAGES[currentPageIndex];
+      const cmd = {
+        t: 'stroke',
+        r: activeRegionIdx,
+        m: currentTool === 'rainbow' ? 'rainbow' : 'solid',
+        c: currentTool === 'eraser' ? '#FFFFFF' : currentColor,
+        w: brushSize,
+        h: currentTool === 'rainbow' ? Math.round(rainbowStartHue) : 0,
+        p: currentStrokePts
+      };
+      getHistory(page.id).push(cmd);
+      scheduleSave();
+      requestRender();
+    }
+
+    displayCanvas.addEventListener('pointerup', finishStroke);
+    displayCanvas.addEventListener('pointercancel', finishStroke);
+
+    // =========================================================================
+    // 7. RESPONSIVE 4:3 CANVAS SIZING (Maximizes canvas on every tablet)
+    // =========================================================================
+    const stageEl = document.getElementById('stage');
+    const frameEl = document.getElementById('canvas-frame');
+
+    function fitCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      const pad = 6;
+      const availW = Math.max(120, rect.width - pad);
+      const availH = Math.max(90, rect.height - pad);
+      const targetRatio = ART_W / ART_H;
+
+      let w, h;
+      if (availW / availH > targetRatio) {
+        h = availH;
+        w = h * targetRatio;
+      } else {
+        w = availW;
+        h = w / targetRatio;
+      }
+      frameEl.style.width = `${Math.floor(w)}px`;
+      frameEl.style.height = `${Math.floor(h)}px`;
+    }
+
+    window.addEventListener('resize', fitCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+
+    // =========================================================================
+    // 8. UI CONTROLS, PALETTE & PICTURE GALLERY
+    // =========================================================================
+    const paletteEl = document.getElementById('palette-panel');
+
+    COLORS.forEach((col, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (col.light ? ' light-swatch' : '') + (idx === 0 ? ' selected' : '');
+      btn.style.backgroundColor = col.hex;
+      btn.title = col.name;
+      btn.setAttribute('aria-label', col.name);
+      btn.addEventListener('click', () => {
+        currentColor = col.hex;
+        paletteEl.querySelectorAll('.swatch').forEach((s) => s.classList.remove('selected'));
+        btn.classList.add('selected');
+        // If child was on eraser or rainbow and picks a colour, switch smoothly back to brush!
+        if (currentTool === 'eraser' || currentTool === 'rainbow') {
+          setTool('brush');
+        }
+        playPop(440 + idx * 24, 0.075);
+      });
+      paletteEl.appendChild(btn);
+    });
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('[data-tool]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tool === tool);
+      });
+    }
+
+    document.querySelectorAll('[data-tool]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTool(btn.dataset.tool);
+        playPop(btn.dataset.tool === 'rainbow' ? 680 : 500, 0.08);
+      });
+    });
+
+    document.querySelectorAll('.size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        brushSize = Number(btn.dataset.size);
+        document.querySelectorAll('.size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (currentTool === 'fill') setTool('brush');
+        playPop(380 + brushSize * 3, 0.07);
+      });
+    });
+
+    // Stay in the lines toggle
+    const btnLines = document.getElementById('btn-lines');
+    const linesLabel = document.getElementById('lines-label');
+    const linesCheck = document.getElementById('lines-check');
+    btnLines.addEventListener('click', () => {
+      keepInLines = !keepInLines;
+      btnLines.classList.toggle('on', keepInLines);
+      linesLabel.textContent = keepInLines ? 'In Lines' : 'Free';
+      linesCheck.style.display = keepInLines ? '' : 'none';
+      playPop(keepInLines ? 640 : 380, 0.09);
+      showToast(keepInLines ? 'Stay inside the lines: ON' : 'Freehand drawing: ON');
+    });
+
+    // Undo
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      const page = BUILT_PAGES[currentPageIndex];
+      const hist = getHistory(page.id);
+      if (hist.length === 0) return;
+      hist.pop();
+      rebuildCommitted(page);
+      scheduleSave();
+      playBoing();
+      requestRender();
+    });
+
+    // Kid-safe Clear / Reset confirmation
+    const confirmModal = document.getElementById('confirm-modal');
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      playPop(420, 0.08);
+      confirmModal.classList.add('open');
+    });
+    document.getElementById('confirm-no').addEventListener('click', () => {
+      playPop(500, 0.07);
+      confirmModal.classList.remove('open');
+    });
+    document.getElementById('confirm-yes').addEventListener('click', () => {
+      confirmModal.classList.remove('open');
+      const page = BUILT_PAGES[currentPageIndex];
+      pageHistories[page.id] = [];
+      rebuildCommitted(page);
+      scheduleSave();
+      playChime();
+      requestRender();
+    });
+
+    // Sound toggle
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      iconSoundOn.style.display = soundEnabled ? '' : 'none';
+      iconSoundOff.style.display = soundEnabled ? 'none' : '';
+      if (soundEnabled) playPop(580, 0.08);
+    });
+
+    // Toast notification
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    // Save artwork as PNG
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const page = BUILT_PAGES[currentPageIndex];
+      const exportCanvas = makeOffscreen(BUF_W, BUF_H);
+      const ex = exportCanvas.getContext('2d');
+      ex.drawImage(committedCanvas, 0, 0);
+      ex.drawImage(lineartCanvas, 0, 0);
+
+      const link = document.createElement('a');
+      link.download = `colouring-${page.id}.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+      playChime();
+      showToast('Picture saved!');
+    });
+
+    // Fullscreen button inside gallery header
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+      playPop(560, 0.07);
+    });
+
+    // Gallery Modal with live mini thumbnails (even shows her saved colouring progress!)
+    const galleryModal = document.getElementById('gallery-modal');
+    const galleryGrid = document.getElementById('gallery-grid');
+    let activeCategory = 'all';
+
+    function renderThumb(canvas, page) {
+      const tw = 240, th = 180;
+      const tScale = tw / ART_W;
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, tw, th);
+
+      // If this page has saved artwork, render a quick scaled preview!
+      const hist = getHistory(page.id);
+      if (hist.length > 0) {
+        // Render full page quickly onto temp or reuse if current page
+        if (BUILT_PAGES[currentPageIndex].id === page.id) {
+          ctx.drawImage(committedCanvas, 0, 0, tw, th);
+        } else {
+          // Replay lightweight fills/strokes at thumbnail resolution
+          const savedMask = makeOffscreen(tw, th);
+          const smCtx = savedMask.getContext('2d');
+          const tmp = makeOffscreen(tw, th);
+          const tCtx = tmp.getContext('2d');
+
+          hist.forEach((cmd) => {
+            if (cmd.t === 'fill' || (cmd.t === 'stroke' && cmd.r >= 0)) {
+              smCtx.setTransform(1, 0, 0, 1, 0, 0);
+              smCtx.clearRect(0, 0, tw, th);
+              smCtx.setTransform(tScale, 0, 0, tScale, 0, 0);
+              smCtx.globalCompositeOperation = 'source-over';
+              smCtx.fillStyle = '#FFF';
+              smCtx.fill(page.regions[cmd.r].path);
+              smCtx.globalCompositeOperation = 'destination-out';
+              for (let j = cmd.r + 1; j < page.regions.length; j++) {
+                smCtx.fill(page.regions[j].path);
+              }
+              smCtx.globalCompositeOperation = 'source-over';
+            }
+            tCtx.setTransform(1, 0, 0, 1, 0, 0);
+            tCtx.clearRect(0, 0, tw, th);
+            if (cmd.t === 'fill') {
+              tCtx.fillStyle = cmd.c;
+              tCtx.fillRect(0, 0, tw, th);
+              tCtx.globalCompositeOperation = 'destination-in';
+              tCtx.drawImage(savedMask, 0, 0);
+              tCtx.globalCompositeOperation = 'source-over';
+            } else if (cmd.t === 'stroke' && cmd.p && cmd.p.length >= 2) {
+              tCtx.setTransform(tScale, 0, 0, tScale, 0, 0);
+              tCtx.lineCap = 'round';
+              tCtx.lineJoin = 'round';
+              tCtx.lineWidth = cmd.w;
+              tCtx.strokeStyle = cmd.m === 'rainbow' ? '#FF70A6' : cmd.c;
+              tCtx.fillStyle = tCtx.strokeStyle;
+              if (cmd.p.length === 2) {
+                tCtx.beginPath();
+                tCtx.arc(cmd.p[0], cmd.p[1], cmd.w / 2, 0, Math.PI * 2);
+                tCtx.fill();
+              } else {
+                tCtx.beginPath();
+                tCtx.moveTo(cmd.p[0], cmd.p[1]);
+                for (let i = 2; i < cmd.p.length; i += 2) tCtx.lineTo(cmd.p[i], cmd.p[i + 1]);
+                tCtx.stroke();
+              }
+              if (cmd.r >= 0) {
+                tCtx.setTransform(1, 0, 0, 1, 0, 0);
+                tCtx.globalCompositeOperation = 'destination-in';
+                tCtx.drawImage(savedMask, 0, 0);
+                tCtx.globalCompositeOperation = 'source-over';
+              }
+            }
+            ctx.drawImage(tmp, 0, 0);
+          });
+        }
+      }
+
+      // Draw crisp lineart on top of thumbnail
+      const lineTmp = makeOffscreen(tw, th);
+      renderLineartTo(lineTmp.getContext('2d'), page, tScale);
+      ctx.drawImage(lineTmp, 0, 0);
+    }
+
+    function openGallery() {
+      galleryGrid.innerHTML = '';
+      BUILT_PAGES.forEach((page, idx) => {
+        if (activeCategory !== 'all' && page.cat !== activeCategory) return;
+        const card = document.createElement('button');
+        card.className = 'page-card' + (idx === currentPageIndex ? ' current' : '');
+        const c = document.createElement('canvas');
+        renderThumb(c, page);
+        const label = document.createElement('div');
+        label.className = 'page-title';
+        label.textContent = page.title;
+        card.appendChild(c);
+        card.appendChild(label);
+        card.addEventListener('click', () => {
+          loadPage(idx);
+          galleryModal.classList.remove('open');
+          playChime();
+        });
+        galleryGrid.appendChild(card);
+      });
+      galleryModal.classList.add('open');
+    }
+
+    document.getElementById('btn-gallery').addEventListener('click', () => {
+      playPop(540, 0.08);
+      openGallery();
+    });
+    document.getElementById('btn-close-gallery').addEventListener('click', () => {
+      playPop(420, 0.07);
+      galleryModal.classList.remove('open');
+    });
+    galleryModal.addEventListener('click', (e) => {
+      if (e.target === galleryModal) galleryModal.classList.remove('open');
+    });
+
+    document.querySelectorAll('#cat-tabs .cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.cat;
+        document.querySelectorAll('#cat-tabs .cat-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        playPop(520, 0.06);
+        openGallery();
+      });
+    });
+
+    // Register Service Worker for offline PWA support when hosted over HTTP(S)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Boot!
+    loadSavedHistories();
+    fitCanvas();
+    loadPage(0);
+  })();
+  </script>
+</body>
+</html>
