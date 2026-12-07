@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magic-colouring-v2';
+const CACHE_NAME = 'magic-colouring-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -27,21 +27,38 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // For page navigations (e.g. launching the home-screen icon in Airplane Mode),
-  // always serve cached index.html cleanly if offline.
+  // For page navigations: try network with a short timeout so updates arrive right away
+  // when on Wi-Fi, while falling back immediately to cache when offline / in Airplane Mode!
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html', { ignoreSearch: true }).then((cached) => {
-        if (cached) {
-          // Refresh cache in the background when online
-          fetch(event.request).then((res) => {
+      new Promise((resolve) => {
+        let settled = false;
+        const done = (res) => {
+          if (settled) return;
+          settled = true;
+          resolve(res);
+        };
+
+        const timer = setTimeout(() => {
+          caches.match('./index.html', { ignoreSearch: true }).then((cached) => {
+            if (cached) done(cached);
+          });
+        }, 1800);
+
+        fetch(event.request)
+          .then((res) => {
+            clearTimeout(timer);
             if (res && res.ok) {
               caches.open(CACHE_NAME).then((c) => c.put('./index.html', res.clone()));
             }
-          }).catch(() => {});
-          return cached;
-        }
-        return fetch(event.request);
+            done(res);
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            caches.match('./index.html', { ignoreSearch: true }).then((cached) => {
+              done(cached || new Response('Offline', { status: 503 }));
+            });
+          });
       })
     );
     return;
