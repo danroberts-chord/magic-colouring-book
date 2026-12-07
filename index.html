@@ -44,19 +44,49 @@
       color: var(--ink);
     }
 
-    /* Main responsive workspace */
+    /* Main responsive workspace with a bottom safe bumper so kids don't swipe up the Android taskbar! */
     #app {
       display: grid;
       width: 100%;
       height: 100%;
       height: 100dvh;
-      padding: 8px;
+      padding: 8px 8px max(8px, env(safe-area-inset-bottom)) 8px;
       gap: 8px;
       grid-template-columns: 124px 1fr 124px;
-      grid-template-rows: 1fr;
-      grid-template-areas: "tools stage palette";
+      grid-template-rows: 1fr 64px;
+      grid-template-areas:
+        "tools stage palette"
+        "guard guard guard";
       align-items: stretch;
       justify-items: stretch;
+    }
+
+    /* Dead-space bottom bumper keeping little fingers well away from Android's bottom gesture/taskbar zone */
+    #bottom-guard {
+      grid-area: guard;
+      border-radius: 16px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #F7E7D5,
+        #F7E7D5 14px,
+        #F2DEC8 14px,
+        #F2DEC8 28px
+      );
+      border: 3px dashed #E2C6A8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0.85;
+      touch-action: none;
+    }
+
+    #bottom-guard .guard-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      opacity: 0.65;
+      pointer-events: none;
     }
 
     /* Left tool rail */
@@ -278,12 +308,13 @@
     @media (orientation: portrait) {
       #app {
         grid-template-columns: 1fr;
-        grid-template-rows: auto 1fr auto;
+        grid-template-rows: auto 1fr auto 36px;
         grid-template-areas:
           "tools"
           "stage"
-          "palette";
-        padding: 6px;
+          "palette"
+          "guard";
+        padding: 6px 6px max(6px, env(safe-area-inset-bottom)) 6px;
         gap: 6px;
       }
 
@@ -332,10 +363,11 @@
     }
 
     /* Small compact landscape tablets (e.g. 1024x600 or 800x480) */
-    @media (orientation: landscape) and (max-height: 560px) {
+    @media (orientation: landscape) and (max-height: 620px) {
       #app {
         grid-template-columns: 112px 1fr 112px;
-        padding: 5px;
+        grid-template-rows: 1fr 48px;
+        padding: 5px 5px max(5px, env(safe-area-inset-bottom)) 5px;
         gap: 6px;
       }
       .panel {
@@ -346,7 +378,7 @@
         gap: 5px;
       }
       .tool-btn {
-        min-height: 36px;
+        min-height: 34px;
         border-radius: 12px;
       }
       .tool-btn svg {
@@ -363,8 +395,8 @@
         gap: 5px;
       }
       .swatch {
-        min-width: 34px;
-        min-height: 34px;
+        min-width: 32px;
+        min-height: 32px;
         border-width: 3px;
       }
     }
@@ -784,6 +816,17 @@
 
     <!-- Right / Bottom Colour Palette -->
     <div id="palette-panel" class="panel" aria-label="Colour Palette"></div>
+
+    <!-- Bottom Safe Dead-Space Guard (keeps little fingers away from Android's swipe-up taskbar!) -->
+    <div id="bottom-guard" aria-hidden="true">
+      <span class="guard-dot" style="background:#FF4D6D;"></span>
+      <span class="guard-dot" style="background:#FF8C42;"></span>
+      <span class="guard-dot" style="background:#FFD93D;"></span>
+      <span class="guard-dot" style="background:#52B788;"></span>
+      <span class="guard-dot" style="background:#48BFE3;"></span>
+      <span class="guard-dot" style="background:#9B5DE5;"></span>
+      <span class="guard-dot" style="background:#FF70A6;"></span>
+    </div>
   </div>
 
   <!-- Picture Gallery Modal -->
@@ -3135,6 +3178,12 @@
         playPop(520, 0.06);
         openGallery();
       });
+    });
+
+    // Absorb stray touches in the bottom safe guard zone so nothing scrolls or triggers
+    const bottomGuardEl = document.getElementById('bottom-guard');
+    ['pointerdown', 'pointermove', 'touchstart', 'touchmove'].forEach((evt) => {
+      bottomGuardEl.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
     });
 
     // Register Service Worker for offline PWA support when hosted over HTTP(S)
