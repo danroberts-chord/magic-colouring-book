@@ -835,6 +835,7 @@
       <div class="modal-header">
         <div class="cat-tabs" id="cat-tabs">
           <button class="cat-btn active" data-cat="all">All</button>
+          <button class="cat-btn" data-cat="abc">A-B-C</button>
           <button class="cat-btn" data-cat="animals">Animals</button>
           <button class="cat-btn" data-cat="princess">Princess</button>
           <button class="cat-btn" data-cat="vehicles">Cars &amp; Go!</button>
@@ -2042,6 +2043,875 @@
       }
     ];
 
+    // =========================================================================
+    // 4B. ALPHABET COLOURING PAGES (A to Z — Chunky Bubble Letter + Cute Picture!)
+    // =========================================================================
+    function pScaledSvg(d, ox, oy, w, h) {
+      const sx = w / 100, sy = h / 100;
+      const tokens = d.match(/[A-Za-z]|-?\d*\.?\d+/g) || [];
+      let out = '';
+      let i = 0;
+      while (i < tokens.length) {
+        const tok = tokens[i++];
+        if (/^[A-Za-z]$/.test(tok)) {
+          out += tok + ' ';
+          if (tok === 'Z' || tok === 'z') continue;
+          const pairCount = tok === 'C' ? 3 : tok === 'Q' ? 2 : 1;
+          for (let p = 0; p < pairCount; p++) {
+            const x = ox + Number(tokens[i++]) * sx;
+            const y = oy + Number(tokens[i++]) * sy;
+            out += `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10} `;
+          }
+        }
+      }
+      return P(out.trim());
+    }
+
+    // Normalized 0..100 chunky uppercase bubble letter definitions (outer + optional inner counter cutouts)
+    const LETTER_SHAPES = {
+      A: ['M 36 0 L 64 0 L 100 100 L 74 100 L 66 76 L 34 76 L 26 100 L 0 100 Z', 'M 50 26 L 60 56 L 40 56 Z'],
+      B: ['M 6 0 L 58 0 C 84 0 94 12 94 26 C 94 38 86 46 74 49 C 89 52 98 62 98 75 C 98 92 84 100 58 100 L 6 100 Z', 'M 32 18 L 54 18 C 64 18 68 23 68 29 C 68 36 64 40 54 40 L 32 40 Z', 'M 32 58 L 56 58 C 68 58 72 64 72 72 C 72 80 68 84 56 84 L 32 84 Z'],
+      C: ['M 94 28 C 86 8 70 0 52 0 C 20 0 2 22 2 50 C 2 78 20 100 52 100 C 70 100 86 92 94 72 L 70 63 C 65 74 59 79 51 79 C 35 79 27 66 27 50 C 27 34 35 21 51 21 C 59 21 65 26 70 37 Z'],
+      D: ['M 6 0 L 52 0 C 82 0 98 20 98 50 C 98 80 82 100 52 100 L 6 100 Z', 'M 32 20 L 50 20 C 66 20 73 32 73 50 C 73 68 66 80 50 80 L 32 80 Z'],
+      E: ['M 8 0 L 92 0 L 92 20 L 34 20 L 34 40 L 82 40 L 82 59 L 34 59 L 34 80 L 94 80 L 94 100 L 8 100 Z'],
+      F: ['M 10 0 L 94 0 L 94 21 L 36 21 L 36 42 L 84 42 L 84 62 L 36 62 L 36 100 L 10 100 Z'],
+      G: ['M 94 26 C 85 8 70 0 52 0 C 20 0 2 22 2 50 C 2 78 20 100 52 100 C 74 100 94 88 96 66 L 96 46 L 52 46 L 52 64 L 72 64 C 70 74 62 79 52 79 C 35 79 27 66 27 50 C 27 34 35 21 52 21 C 61 21 68 25 72 34 Z'],
+      H: ['M 6 0 L 32 0 L 32 39 L 68 39 L 68 0 L 94 0 L 94 100 L 68 100 L 68 60 L 32 60 L 32 100 L 6 100 Z'],
+      I: ['M 16 0 L 84 0 L 84 20 L 63 20 L 63 80 L 84 80 L 84 100 L 16 100 L 16 80 L 37 80 L 37 20 L 16 20 Z'],
+      J: ['M 24 0 L 92 0 L 92 20 L 70 20 L 70 64 C 70 88 55 100 34 100 C 14 100 2 88 2 70 L 26 66 C 26 75 30 80 36 80 C 42 80 45 75 45 64 L 45 20 L 24 20 Z'],
+      K: ['M 6 0 L 32 0 L 32 38 L 66 0 L 96 0 L 58 46 L 98 100 L 67 100 L 40 62 L 32 71 L 32 100 L 6 100 Z'],
+      L: ['M 12 0 L 38 0 L 38 78 L 94 78 L 94 100 L 12 100 Z'],
+      M: ['M 2 0 L 30 0 L 50 48 L 70 0 L 98 0 L 98 100 L 74 100 L 74 42 L 56 84 L 44 84 L 26 42 L 26 100 L 2 100 Z'],
+      N: ['M 6 0 L 32 0 L 68 58 L 68 0 L 94 0 L 94 100 L 68 100 L 32 42 L 32 100 L 6 100 Z'],
+      O: null, // built with crisp ellipses
+      P: ['M 8 0 L 58 0 C 84 0 96 14 96 32 C 96 52 84 64 58 64 L 34 64 L 34 100 L 8 100 Z', 'M 34 20 L 55 20 C 66 20 71 25 71 32 C 71 40 66 44 55 44 L 34 44 Z'],
+      Q: ['M 50 0 C 80 0 98 20 98 48 C 98 63 93 76 84 85 L 98 95 L 82 106 L 68 95 C 62 97 56 98 50 98 C 20 98 2 78 2 49 C 2 20 20 0 50 0 Z'],
+      R: ['M 6 0 L 56 0 C 82 0 94 13 94 31 C 94 45 86 55 72 60 L 98 100 L 68 100 L 47 64 L 32 64 L 32 100 L 6 100 Z', 'M 32 19 L 53 19 C 64 19 69 24 69 31 C 69 39 64 44 53 44 L 32 44 Z'],
+      S: ['M 88 22 C 82 7 68 0 49 0 C 23 0 8 13 8 30 C 8 47 22 55 46 60 C 65 64 71 67 71 73 C 71 79 63 82 51 82 C 36 82 28 76 24 66 L 2 74 C 8 92 25 100 50 100 C 78 100 96 88 96 70 C 96 52 82 44 57 39 C 39 35 33 32 33 27 C 33 21 40 18 50 18 C 61 18 68 22 70 30 Z'],
+      T: ['M 4 0 L 96 0 L 96 22 L 63 22 L 63 100 L 37 100 L 37 22 L 4 22 Z'],
+      U: ['M 6 0 L 32 0 L 32 58 C 32 72 39 79 50 79 C 61 79 68 72 68 58 L 68 0 L 94 0 L 94 58 C 94 86 77 100 50 100 C 23 100 6 86 6 58 Z'],
+      V: ['M 2 0 L 29 0 L 50 68 L 71 0 L 98 0 L 64 100 L 36 100 Z'],
+      W: ['M 0 0 L 23 0 L 32 62 L 44 18 L 56 18 L 68 62 L 77 0 L 100 0 L 82 100 L 58 100 L 50 64 L 42 100 L 18 100 Z'],
+      X: ['M 4 0 L 34 0 L 50 28 L 66 0 L 96 0 L 66 49 L 98 100 L 68 100 L 50 68 L 32 100 L 2 100 L 34 49 Z'],
+      Y: ['M 4 0 L 33 0 L 50 36 L 67 0 L 96 0 L 63 60 L 63 100 L 37 100 L 37 60 Z'],
+      Z: ['M 6 0 L 94 0 L 94 20 L 40 79 L 96 79 L 96 100 L 4 100 L 4 80 L 58 21 L 6 21 Z']
+    };
+
+    function addLetterRegions(list, letter, ox = 82, oy = 188, w = 285, h = 400) {
+      if (letter === 'O') {
+        list.push({ path: pEllipse(ox + w * 0.5, oy + h * 0.5, w * 0.48, h * 0.5, 0) });
+        list.push({ path: pEllipse(ox + w * 0.5, oy + h * 0.5, w * 0.22, h * 0.28, 0) });
+        return;
+      }
+      const defs = LETTER_SHAPES[letter];
+      defs.forEach((d) => list.push({ path: pScaledSvg(d, ox, oy, w, h) }));
+      if (letter === 'Q') {
+        list.push({ path: pEllipse(ox + w * 0.5, oy + h * 0.49, w * 0.22, h * 0.27, 0) });
+      }
+    }
+
+    function drawAbcTitle(ctx, letter, word) {
+      ctx.save();
+      ctx.fillStyle = OUTLINE_COLOR;
+      ctx.font = '800 46px "Comic Sans MS", "Fredoka", "Nunito", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (typeof ctx.fillText === 'function') {
+        ctx.fillText(`${letter}  is for  ${word}`, 500, 74);
+      }
+      ctx.restore();
+    }
+
+    const ABC_DEFS = [
+      // A - Apple
+      {
+        l: 'A', w: 'Apple',
+        draw(r) {
+          r.push({ path: pRoundRect(686, 178, 22, 86, 10) });
+          r.push({ path: P('M 708 214 C 756 168 824 184 824 230 C 780 258 726 250 708 214 Z') });
+          r.push({ path: P('M 696 256 C 632 214 510 250 510 388 C 510 532 612 630 696 604 C 780 630 882 532 882 388 C 882 250 760 214 696 256 Z') });
+          // Rosy cheeks + cute little worm peeking out!
+          r.push({ path: pCircle(616, 456, 22) });
+          r.push({ path: pCircle(776, 456, 22) });
+          r.push({ path: pCircle(852, 344, 34) });
+          r.push({ path: pCircle(894, 316, 36) });
+          return (ctx) => {
+            drawCuteEye(ctx, 646, 412, 14, false);
+            drawCuteEye(ctx, 746, 412, 14, false);
+            drawCuteEye(ctx, 902, 308, 7, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(696, 434, 32, 0.2, Math.PI - 0.2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(904, 322, 11, 0.2, Math.PI - 0.3); ctx.stroke();
+          };
+        }
+      },
+      // B - Bee
+      {
+        l: 'B', w: 'Bee',
+        draw(r) {
+          // Cute flower in corner
+          addDaisyRegions(r, 855, 555, 5, 22, 18, 582, 668);
+          // Fluffy wings on top
+          r.push({ path: pEllipse(654, 276, 56, 84, -22) });
+          r.push({ path: pEllipse(758, 286, 52, 78, 22) });
+          // Stinger
+          r.push({ path: P('M 848 430 L 908 450 L 848 470 Z') });
+          // Plump oval bee body + 3 stripe bands!
+          r.push({ path: pEllipse(686, 446, 174, 118, 0) });
+          r.push({ path: pRoundRect(622, 344, 40, 204, 18) });
+          r.push({ path: pRoundRect(704, 342, 40, 208, 18) });
+          r.push({ path: pRoundRect(784, 366, 34, 160, 16) });
+          // Cute head & antennae tips
+          r.push({ path: pCircle(542, 438, 78) });
+          r.push({ path: pCircle(478, 308, 18) });
+          r.push({ path: pCircle(548, 294, 18) });
+          r.push({ path: pCircle(508, 466, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 514, 420, 13, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(518, 446, 22, 0.25, Math.PI - 0.15); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(506, 368); ctx.quadraticCurveTo(492, 336, 482, 324);
+            ctx.moveTo(540, 360); ctx.quadraticCurveTo(544, 332, 548, 312);
+            ctx.stroke();
+          };
+        }
+      },
+      // C - Caterpillar
+      {
+        l: 'C', w: 'Caterpillar',
+        draw(r) {
+          // Ground hill (sweeps cleanly across full width below the letter)
+          r.push({ path: P('M -10 640 Q 240 622 460 594 Q 720 556 1010 596 L 1010 760 L -10 760 Z') });
+          // Little legs under each body ball
+          [580, 666, 752, 838].forEach((lx) => {
+            r.push({ path: pEllipse(lx - 14, 578, 14, 24, 10) });
+            r.push({ path: pEllipse(lx + 14, 578, 14, 24, -10) });
+          });
+          // 4 colourful round caterpillar segments (back to front)
+          r.push({ path: pCircle(852, 502, 58) });
+          r.push({ path: pCircle(764, 476, 62) });
+          r.push({ path: pCircle(672, 496, 64) });
+          r.push({ path: pCircle(580, 470, 66) });
+          // Antennae tips + smiling head!
+          r.push({ path: pCircle(458, 286, 20) });
+          r.push({ path: pCircle(538, 278, 20) });
+          r.push({ path: pCircle(504, 412, 74) });
+          r.push({ path: pCircle(468, 440, 17) });
+          r.push({ path: pCircle(540, 440, 17) });
+          return (ctx) => {
+            drawCuteEye(ctx, 480, 398, 12, false);
+            drawCuteEye(ctx, 528, 398, 12, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(504, 418, 22, 0.2, Math.PI - 0.2); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(478, 344); ctx.lineTo(462, 304);
+            ctx.moveTo(526, 342); ctx.lineTo(536, 298);
+            ctx.stroke();
+          };
+        }
+      },
+      // D - Duck
+      {
+        l: 'D', w: 'Duck',
+        draw(r) {
+          // Pond water wave band across bottom
+          r.push({ path: P('M -10 638 Q 160 618 330 636 Q 460 648 560 582 Q 665 552 770 582 Q 890 614 1010 578 L 1010 760 L -10 760 Z') });
+          // Cute orange bill
+          r.push({ path: P('M 548 338 C 478 334 456 364 472 390 C 492 414 548 408 566 392 Z') });
+          // Duck body with cheeky upturned tail
+          r.push({ path: P('M 554 410 C 504 446 504 568 622 580 L 778 580 C 864 580 912 496 894 408 C 862 436 812 434 756 426 C 698 416 626 396 554 410 Z') });
+          // Cute scalloped wing
+          r.push({ path: P('M 618 456 C 674 434 772 448 794 494 C 776 544 662 552 618 510 Z') });
+          // Head & feather tuft
+          r.push({ path: pEllipse(626, 250, 18, 30, -18) });
+          r.push({ path: pEllipse(654, 258, 16, 26, 18) });
+          r.push({ path: pCircle(620, 346, 86) });
+          r.push({ path: pCircle(592, 376, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 594, 326, 14, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(476, 374); ctx.quadraticCurveTo(516, 386, 550, 372); ctx.stroke();
+          };
+        }
+      },
+      // E - Elephant
+      {
+        l: 'E', w: 'Elephant',
+        draw(r) {
+          // Cute water spray droplets!
+          r.push({ path: pCircle(458, 224, 20) });
+          r.push({ path: pCircle(508, 186, 24) });
+          r.push({ path: pCircle(558, 224, 18) });
+          // Back legs
+          r.push({ path: pRoundRect(622, 514, 72, 134, 24) });
+          r.push({ path: pRoundRect(772, 514, 72, 134, 24) });
+          // Round chubby body
+          r.push({ path: pEllipse(736, 466, 146, 122, 0) });
+          // Front legs + toenails
+          r.push({ path: pRoundRect(584, 526, 74, 138, 24) });
+          r.push({ path: pRoundRect(732, 526, 74, 138, 24) });
+          r.push({ path: pCircle(602, 654, 13) }); r.push({ path: pCircle(628, 656, 13) });
+          r.push({ path: pCircle(750, 654, 13) }); r.push({ path: pCircle(776, 656, 13) });
+          // Big floppy ear (outer + inner!)
+          r.push({ path: pEllipse(738, 362, 74, 98, 12) });
+          r.push({ path: pEllipse(738, 366, 46, 64, 12) });
+          // Head + happy curling trunk!
+          r.push({ path: P('M 616 258 C 678 258 712 314 704 378 C 696 424 656 444 604 438 C 562 434 522 426 486 400 C 446 372 444 316 480 282 C 498 264 520 282 508 302 C 494 326 504 352 536 364 C 542 300 564 258 616 258 Z') });
+          r.push({ path: pCircle(604, 386, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 594, 336, 13, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            // Cute little tail
+            ctx.beginPath(); ctx.moveTo(880, 476); ctx.quadraticCurveTo(918, 492, 910, 534); ctx.stroke();
+          };
+        }
+      },
+      // F - Fish
+      {
+        l: 'F', w: 'Fish',
+        draw(r) {
+          // Bubbles
+          r.push({ path: pCircle(486, 256, 28) });
+          r.push({ path: pCircle(540, 190, 20) });
+          r.push({ path: pCircle(454, 320, 18) });
+          // Top & bottom fins + big tail fin
+          r.push({ path: P('M 622 292 C 668 208 756 220 762 308 Z') });
+          r.push({ path: P('M 656 544 C 692 618 764 606 764 534 Z') });
+          r.push({ path: P('M 806 420 L 926 312 C 942 384 942 456 926 528 Z') });
+          // Big plump fish body
+          r.push({ path: pEllipse(666, 422, 168, 128, 0) });
+          // 2 decorative tropical stripes + side fin!
+          r.push({ path: P('M 642 298 Q 674 422 642 546 L 690 546 Q 722 422 690 298 Z') });
+          r.push({ path: P('M 732 308 Q 762 422 732 536 L 774 522 Q 798 422 774 322 Z') });
+          r.push({ path: pEllipse(654, 444, 46, 26, -18) });
+          r.push({ path: pCircle(568, 456, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 566, 392, 16, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(506, 444); ctx.quadraticCurveTo(538, 470, 566, 454); ctx.stroke();
+          };
+        }
+      },
+      // G - Giraffe
+      {
+        l: 'G', w: 'Giraffe',
+        draw(r) {
+          // Cute leafy treetop on right
+          r.push({ path: pCloud(856, 224, 0.78) });
+          // Ossicones (horns) + ears
+          r.push({ path: pRoundRect(574, 158, 18, 66, 9) });
+          r.push({ path: pRoundRect(646, 158, 18, 66, 9) });
+          r.push({ path: pCircle(583, 154, 18) });
+          r.push({ path: pCircle(655, 154, 18) });
+          r.push({ path: pEllipse(516, 240, 42, 20, 22) });
+          r.push({ path: pEllipse(722, 240, 42, 20, -22) });
+          // Long curving neck + shoulders
+          r.push({ path: P('M 578 344 L 680 344 L 748 662 L 542 662 Z') });
+          // Giraffe spots on neck!
+          r.push({ path: pCircle(638, 430, 28) });
+          r.push({ path: pCircle(604, 514, 32) });
+          r.push({ path: pCircle(676, 538, 26) });
+          r.push({ path: pCircle(644, 614, 30) });
+          // Cute head & snout
+          r.push({ path: pEllipse(620, 286, 86, 78, 0) });
+          r.push({ path: pEllipse(620, 336, 70, 46, 0) });
+          r.push({ path: pCircle(566, 304, 16) });
+          r.push({ path: pCircle(674, 304, 16) });
+          return (ctx) => {
+            drawCuteEye(ctx, 586, 268, 13, true);
+            drawCuteEye(ctx, 654, 268, 13, true);
+            ctx.fillStyle = OUTLINE_COLOR;
+            ctx.beginPath();
+            ctx.arc(598, 324, 6, 0, Math.PI * 2);
+            ctx.arc(642, 324, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(620, 340, 22, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // H - House
+      {
+        l: 'H', w: 'House',
+        draw(r) {
+          addSunRegions(r, 896, 176, 34);
+          r.push({ path: P('M -10 642 Q 250 624 470 596 Q 740 558 1010 596 L 1010 760 L -10 760 Z') });
+          r.push({ path: pRoundRect(746, 248, 48, 96, 8) });
+          r.push({ path: pCloud(768, 208, 0.35) });
+          r.push({ path: pRoundRect(512, 384, 324, 212, 12) });
+          r.push({ path: P('M 476 396 L 674 242 L 872 396 Z') });
+          r.push({ path: P('M 634 596 V 508 A 40 40 0 0 1 714 508 V 596 Z') });
+          r.push({ path: pRoundRect(540, 438, 68, 68, 10) });
+          r.push({ path: pRoundRect(740, 438, 68, 68, 10) });
+          r.push({ path: pHeart(674, 336, 24, 0) });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(574, 438); ctx.lineTo(574, 506);
+            ctx.moveTo(540, 472); ctx.lineTo(608, 472);
+            ctx.moveTo(774, 438); ctx.lineTo(774, 506);
+            ctx.moveTo(740, 472); ctx.lineTo(808, 472);
+            ctx.stroke();
+            ctx.fillStyle = OUTLINE_COLOR;
+            ctx.beginPath(); ctx.arc(696, 554, 5.5, 0, Math.PI * 2); ctx.fill();
+          };
+        }
+      },
+      // I - Ice Cream
+      {
+        l: 'I', w: 'Ice Cream',
+        draw(r) {
+          r.push({ path: pStar(500, 224, 30, 13) });
+          r.push({ path: pHeart(858, 260, 32, 12) });
+          // Waffle cone
+          r.push({ path: P('M 588 424 L 780 424 L 684 662 Z') });
+          // Bottom scoop + Top scoop (with cute drip scallops!)
+          r.push({ path: P('M 564 416 C 556 330 622 292 684 292 C 746 292 812 330 804 416 C 788 446 746 446 724 432 C 702 448 666 448 644 432 C 622 446 580 446 564 416 Z') });
+          r.push({ path: P('M 594 316 C 588 238 634 198 684 198 C 734 198 780 238 774 316 C 756 340 722 340 704 328 C 688 342 680 342 664 328 C 646 340 612 340 594 316 Z') });
+          // Cherry + sprinkles!
+          r.push({ path: pCircle(684, 178, 34) });
+          r.push({ path: pEllipse(638, 266, 18, 9, -22) });
+          r.push({ path: pEllipse(726, 272, 18, 9, 20) });
+          r.push({ path: pEllipse(626, 374, 18, 9, 18) });
+          r.push({ path: pEllipse(740, 372, 18, 9, -18) });
+          r.push({ path: pEllipse(684, 396, 18, 9, 8) });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            // Cherry stem
+            ctx.beginPath(); ctx.moveTo(684, 144); ctx.quadraticCurveTo(698, 118, 722, 120); ctx.stroke();
+            // Waffle criss-cross lines
+            ctx.beginPath();
+            ctx.moveTo(612, 476); ctx.lineTo(756, 476);
+            ctx.moveTo(632, 526); ctx.lineTo(736, 526);
+            ctx.moveTo(652, 576); ctx.lineTo(716, 576);
+            ctx.moveTo(632, 428); ctx.lineTo(708, 594);
+            ctx.moveTo(736, 428); ctx.lineTo(660, 594);
+            ctx.stroke();
+          };
+        }
+      },
+      // J - Jellyfish
+      {
+        l: 'J', w: 'Jellyfish',
+        draw(r) {
+          // Bubbles
+          r.push({ path: pCircle(492, 232, 24) });
+          r.push({ path: pCircle(864, 244, 26) });
+          r.push({ path: pCircle(886, 332, 16) });
+          // 5 cute wavy ribbon tentacles!
+          const tx = [558, 616, 676, 736, 794];
+          tx.forEach((x, idx) => {
+            const dir = idx % 2 === 0 ? 1 : -1;
+            r.push({ path: P(`M ${x - 16} 398 C ${x - 16 + dir * 24} 480 ${x - 16 - dir * 24} 560 ${x - 12} 640 C ${x} 656 ${x + 16} 654 ${x + 18} 636 C ${x + 14 - dir * 24} 560 ${x + 14 + dir * 24} 480 ${x + 16} 398 Z`) });
+          });
+          // Smiling dome bell
+          r.push({ path: P('M 514 394 C 504 250 584 184 676 184 C 768 184 848 250 838 394 C 814 422 770 422 744 404 C 718 424 634 424 608 404 C 582 422 538 422 514 394 Z') });
+          // Cute polka dots on bell + cheeks
+          r.push({ path: pCircle(586, 256, 24) });
+          r.push({ path: pCircle(684, 228, 28) });
+          r.push({ path: pCircle(768, 262, 22) });
+          r.push({ path: pCircle(604, 354, 18) });
+          r.push({ path: pCircle(748, 354, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 634, 324, 14, true);
+            drawCuteEye(ctx, 718, 324, 14, true);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(676, 344, 24, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // K - Kite
+      {
+        l: 'K', w: 'Kite',
+        draw(r) {
+          r.push({ path: pCloud(512, 226, 0.68) });
+          r.push({ path: pCloud(854, 520, 0.65) });
+          // 4 big diamond kite panels (so each quarter is colourable!)
+          r.push({ path: pPoly([[706, 162], [706, 336], [560, 336]]) });
+          r.push({ path: pPoly([[706, 162], [852, 336], [706, 336]]) });
+          r.push({ path: pPoly([[560, 336], [706, 336], [706, 514]]) });
+          r.push({ path: pPoly([[706, 336], [852, 336], [706, 514]]) });
+          // 3 cute ribbon bows along the kite tail!
+          const bows = [[664, 560, -18], [608, 610, 16], [534, 636, -12]];
+          bows.forEach(([bx, by, rot]) => {
+            r.push({ path: pEllipse(bx - 20, by, 20, 12, rot) });
+            r.push({ path: pEllipse(bx + 20, by, 20, 12, rot) });
+            r.push({ path: pCircle(bx, by, 10) });
+          });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(706, 514);
+            ctx.bezierCurveTo(680, 568, 594, 616, 488, 646);
+            ctx.stroke();
+            drawCuteEye(ctx, 666, 308, 12, false);
+            drawCuteEye(ctx, 746, 308, 12, false);
+            ctx.beginPath(); ctx.arc(706, 334, 24, 0.25, Math.PI - 0.25); ctx.stroke();
+          };
+        }
+      },
+      // L - Lion
+      {
+        l: 'L', w: 'Lion',
+        draw(r) {
+          // Fluffy scalloped mane (10 big petals around face!)
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI * 2) / 10;
+            r.push({ path: pCircle(684 + Math.cos(a) * 150, 412 + Math.sin(a) * 150, 62) });
+          }
+          // Round ears
+          r.push({ path: pCircle(566, 286, 44) });
+          r.push({ path: pCircle(802, 286, 44) });
+          r.push({ path: pCircle(566, 286, 24) });
+          r.push({ path: pCircle(802, 286, 24) });
+          // Big round lion face
+          r.push({ path: pCircle(684, 412, 134) });
+          // Cute muzzle puffs, cheeks & triangle nose
+          r.push({ path: pCircle(650, 456, 36) });
+          r.push({ path: pCircle(718, 456, 36) });
+          r.push({ path: pCircle(594, 434, 20) });
+          r.push({ path: pCircle(774, 434, 20) });
+          r.push({ path: P('M 662 418 Q 684 408 706 418 Q 696 444 684 446 Q 672 444 662 418 Z') });
+          return (ctx) => {
+            drawCuteEye(ctx, 632, 378, 15, false);
+            drawCuteEye(ctx, 736, 378, 15, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(684, 446); ctx.lineTo(684, 466); ctx.stroke();
+            // Whiskers
+            ctx.beginPath();
+            ctx.moveTo(600, 450); ctx.lineTo(548, 442);
+            ctx.moveTo(600, 468); ctx.lineTo(548, 476);
+            ctx.moveTo(768, 450); ctx.lineTo(820, 442);
+            ctx.moveTo(768, 468); ctx.lineTo(820, 476);
+            ctx.stroke();
+          };
+        }
+      },
+      // M - Moon
+      {
+        l: 'M', w: 'Moon',
+        draw(r) {
+          // 4 big twinkling stars & dreamy cloud!
+          r.push({ path: pStar(826, 232, 48, 21) });
+          r.push({ path: pStar(856, 396, 38, 16) });
+          r.push({ path: pStar(522, 220, 34, 15) });
+          r.push({ path: pStar(848, 540, 34, 15) });
+          // Big plump crescent moon!
+          r.push({ path: P('M 738 220 C 578 196 472 326 498 468 C 522 598 666 654 786 588 C 668 600 594 516 594 410 C 594 316 650 242 738 220 Z') });
+          // Soft cloud resting at bottom of moon
+          r.push({ path: pCloud(632, 598, 1.05) });
+          r.push({ path: pCircle(566, 442, 20) });
+          return (ctx) => {
+            drawCuteEye(ctx, 564, 392, 14, true);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(576, 424, 24, 0.25, 1.85); ctx.stroke();
+          };
+        }
+      },
+      // N - Nest
+      {
+        l: 'N', w: 'Nest',
+        draw(r) {
+          // Tree branch
+          r.push({ path: pRoundRect(436, 566, 506, 46, 22) });
+          r.push({ path: pEllipse(476, 540, 38, 18, -28) });
+          r.push({ path: pEllipse(894, 538, 38, 18, 28) });
+          // 3 cute eggs tucked in the nest!
+          r.push({ path: pEllipse(600, 424, 44, 58, -12) });
+          r.push({ path: pEllipse(758, 424, 44, 58, 12) });
+          // Little baby bird peeking out in the middle!
+          r.push({ path: pCircle(680, 376, 66) });
+          r.push({ path: P('M 664 388 L 696 388 L 680 414 Z') });
+          r.push({ path: pEllipse(680, 298, 14, 24, 0) });
+          // Cozy woven nest bowl in front
+          r.push({ path: P('M 488 450 Q 680 486 872 450 C 864 568 776 604 680 604 C 584 604 496 568 488 450 Z') });
+          // Decorative egg spots
+          r.push({ path: pCircle(590, 412, 11) });
+          r.push({ path: pCircle(768, 408, 11) });
+          return (ctx) => {
+            drawCuteEye(ctx, 654, 366, 11, false);
+            drawCuteEye(ctx, 706, 366, 11, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            // Nest twig weaves
+            ctx.beginPath();
+            ctx.moveTo(526, 496); ctx.quadraticCurveTo(680, 524, 834, 496);
+            ctx.moveTo(548, 542); ctx.quadraticCurveTo(680, 568, 812, 542);
+            ctx.stroke();
+          };
+        }
+      },
+      // O - Octopus
+      {
+        l: 'O', w: 'Octopus',
+        draw(r) {
+          r.push({ path: pCircle(488, 224, 24) });
+          r.push({ path: pCircle(878, 248, 22) });
+          // 6 cute curly octopus tentacles!
+          r.push({ path: P('M 580 434 C 492 434 452 486 474 544 C 490 584 544 576 544 536 C 544 510 518 504 522 486 C 532 468 574 474 600 468 Z') });
+          r.push({ path: P('M 784 434 C 872 434 912 486 890 544 C 874 584 820 576 820 536 C 820 510 846 504 842 486 C 832 468 790 474 764 468 Z') });
+          r.push({ path: P('M 616 460 C 562 508 538 594 580 634 C 608 658 646 632 634 600 C 618 576 626 518 652 478 Z') });
+          r.push({ path: P('M 748 460 C 802 508 826 594 784 634 C 756 658 718 632 730 600 C 746 576 738 518 712 478 Z') });
+          r.push({ path: pRoundRect(664, 466, 36, 178, 18) });
+          // Big round smiling octopus head
+          r.push({ path: pEllipse(682, 344, 134, 128, 0) });
+          r.push({ path: pCircle(608, 376, 20) });
+          r.push({ path: pCircle(756, 376, 20) });
+          r.push({ path: pCircle(748, 266, 22) });
+          return (ctx) => {
+            drawCuteEye(ctx, 636, 338, 15, true);
+            drawCuteEye(ctx, 728, 338, 15, true);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(682, 360, 28, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // P - Penguin
+      {
+        l: 'P', w: 'Penguin',
+        draw(r) {
+          // Icy snow mound
+          r.push({ path: P('M -10 648 Q 250 636 470 616 Q 740 582 1010 618 L 1010 760 L -10 760 Z') });
+          // Webbed feet
+          r.push({ path: pEllipse(618, 616, 48, 24, -10) });
+          r.push({ path: pEllipse(746, 616, 48, 24, 10) });
+          // Flipper wings
+          r.push({ path: pEllipse(534, 444, 44, 96, 22) });
+          r.push({ path: pEllipse(830, 444, 44, 96, -22) });
+          // Penguin body + big white belly
+          r.push({ path: pEllipse(682, 424, 146, 194, 0) });
+          r.push({ path: pEllipse(682, 462, 102, 138, 0) });
+          // Cute penguin face mask + rosy cheeks + bow tie + orange beak!
+          r.push({ path: pEllipse(682, 314, 96, 68, 0) });
+          r.push({ path: pCircle(616, 334, 18) });
+          r.push({ path: pCircle(748, 334, 18) });
+          r.push({ path: P('M 654 328 Q 682 316 710 328 Q 694 364 682 366 Q 670 364 654 328 Z') });
+          // Cute bow tie!
+          r.push({ path: pPoly([[682, 404], [634, 382], [634, 426]]) });
+          r.push({ path: pPoly([[682, 404], [730, 382], [730, 426]]) });
+          r.push({ path: pCircle(682, 404, 14) });
+          return (ctx) => {
+            drawCuteEye(ctx, 642, 304, 14, false);
+            drawCuteEye(ctx, 722, 304, 14, false);
+          };
+        }
+      },
+      // Q - Queen
+      {
+        l: 'Q', w: 'Queen',
+        draw(r) {
+          r.push({ path: pStar(488, 232, 30, 13) });
+          r.push({ path: pHeart(878, 266, 32, 12) });
+          // Flowing hair back
+          r.push({ path: P('M 572 282 C 512 316 510 474 562 524 L 802 524 C 854 474 852 316 792 282 C 756 232 608 232 572 282 Z') });
+          // Royal shoulders & collar
+          r.push({ path: P('M 548 656 C 556 544 612 504 682 504 C 752 504 808 544 816 656 Z') });
+          r.push({ path: pCircle(576, 548, 44) });
+          r.push({ path: pCircle(788, 548, 44) });
+          // Pearl necklace & heart pendant
+          r.push({ path: pHeart(682, 578, 34, 0) });
+          // Neck + cute smiling face
+          r.push({ path: pRoundRect(656, 466, 52, 54, 16) });
+          r.push({ path: pCircle(682, 384, 96) });
+          // Hair bangs
+          r.push({ path: P('M 586 376 C 588 308 648 286 686 300 C 660 338 624 368 586 376 Z') });
+          r.push({ path: P('M 778 376 C 776 308 716 286 678 300 C 704 338 740 368 778 376 Z') });
+          // Earrings & cheeks
+          r.push({ path: pCircle(580, 412, 16) });
+          r.push({ path: pCircle(784, 412, 16) });
+          r.push({ path: pCircle(624, 412, 18) });
+          r.push({ path: pCircle(740, 412, 18) });
+          // Big Royal Queen Crown + 3 jewels!
+          r.push({ path: P('M 600 294 L 586 184 L 642 238 L 682 162 L 722 238 L 778 184 L 764 294 Q 682 312 600 294 Z') });
+          r.push({ path: pCircle(682, 248, 18) });
+          r.push({ path: pCircle(628, 264, 12) });
+          r.push({ path: pCircle(736, 264, 12) });
+          return (ctx) => {
+            drawCuteEye(ctx, 646, 382, 13, true);
+            drawCuteEye(ctx, 718, 382, 13, true);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(682, 404, 26, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // R - Rainbow
+      {
+        l: 'R', w: 'Rainbow',
+        draw(r) {
+          r.push({ path: pStar(684, 178, 34, 15) });
+          r.push({ path: pStar(502, 242, 26, 12) });
+          r.push({ path: pStar(868, 242, 26, 12) });
+          // 5 big cheerful rainbow bands!
+          const bw = 30;
+          for (let i = 0; i < 5; i++) {
+            const ro = 236 - i * bw;
+            const ri = ro - bw;
+            r.push({ path: pArch(684, 520, ro, ro * 1.04, ri, ri * 1.04) });
+          }
+          // Two big puffy smiling clouds!
+          r.push({ path: pCloud(512, 536, 0.94) });
+          r.push({ path: pCloud(856, 536, 0.94) });
+          return (ctx) => {
+            drawCuteEye(ctx, 492, 526, 7, false);
+            drawCuteEye(ctx, 532, 526, 7, false);
+            drawCuteEye(ctx, 836, 526, 7, false);
+            drawCuteEye(ctx, 876, 526, 7, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(512, 534, 14, 0.2, Math.PI - 0.2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(856, 534, 14, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // S - Sun
+      {
+        l: 'S', w: 'Sun',
+        draw(r) {
+          // 10 big chunky sunbeams!
+          const cx = 684, cy = 404, rad = 132;
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI * 2) / 10;
+            const x1 = cx + Math.cos(a - 0.2) * (rad + 8);
+            const y1 = cy + Math.sin(a - 0.2) * (rad + 8);
+            const x2 = cx + Math.cos(a) * (rad + 84);
+            const y2 = cy + Math.sin(a) * (rad + 84);
+            const x3 = cx + Math.cos(a + 0.2) * (rad + 8);
+            const y3 = cy + Math.sin(a + 0.2) * (rad + 8);
+            r.push({ path: pPoly([[x1, y1], [x2, y2], [x3, y3]]) });
+          }
+          r.push({ path: pCircle(cx, cy, rad) });
+          r.push({ path: pCircle(cx - 66, cy + 28, 24) });
+          r.push({ path: pCircle(cx + 66, cy + 28, 24) });
+          return (ctx) => {
+            drawCuteEye(ctx, cx - 44, cy - 16, 16, false);
+            drawCuteEye(ctx, cx + 44, cy - 16, 16, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 6; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(cx, cy + 12, 38, 0.2, Math.PI - 0.2); ctx.stroke();
+          };
+        }
+      },
+      // T - Turtle
+      {
+        l: 'T', w: 'Turtle',
+        draw(r) {
+          r.push({ path: P('M -10 644 Q 250 626 470 598 Q 740 560 1010 598 L 1010 760 L -10 760 Z') });
+          // Cute stubby legs + little tail
+          r.push({ path: pRoundRect(574, 514, 58, 92, 22) });
+          r.push({ path: pRoundRect(754, 514, 58, 92, 22) });
+          r.push({ path: P('M 848 486 L 916 508 L 848 532 Z') });
+          // Smiling turtle head extending left
+          r.push({ path: P('M 548 468 C 512 456 462 456 456 404 C 450 356 498 332 544 354 C 584 374 586 436 574 476 Z') });
+          r.push({ path: pCircle(504, 416, 15) });
+          // Shell rim + big domed turtle shell!
+          r.push({ path: pRoundRect(538, 496, 336, 46, 22) });
+          r.push({ path: P('M 550 502 C 550 318 862 318 862 502 Z') });
+          // Fun shell spots to colour!
+          r.push({ path: pCircle(706, 404, 42) });
+          r.push({ path: pCircle(616, 444, 34) });
+          r.push({ path: pCircle(796, 444, 34) });
+          return (ctx) => {
+            drawCuteEye(ctx, 502, 384, 12, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(492, 412, 18, 0.3, 2.0); ctx.stroke();
+          };
+        }
+      },
+      // U - Umbrella
+      {
+        l: 'U', w: 'Umbrella',
+        draw(r) {
+          // Cute falling raindrops!
+          const drops = [[482, 240], [540, 178], [848, 198], [886, 294], [478, 496], [876, 490]];
+          drops.forEach(([dx, dy]) => {
+            r.push({ path: P(`M ${dx} ${dy - 26} C ${dx + 22} ${dy + 4} ${dx + 20} ${dy + 26} ${dx} ${dy + 26} C ${dx - 20} ${dy + 26} ${dx - 22} ${dy + 4} ${dx} ${dy - 26} Z`) });
+          });
+          // J-shaped umbrella handle
+          r.push({ path: P('M 672 390 H 698 V 592 C 698 648 648 666 616 648 C 588 632 588 594 606 580 C 622 572 634 584 628 600 C 622 614 636 626 654 622 C 668 618 672 606 672 588 Z') });
+          // Top tip
+          r.push({ path: pRoundRect(674, 170, 22, 42, 11) });
+          // Big scalloped umbrella canopy divided into 3 colourful panels!
+          r.push({ path: P('M 480 404 C 484 248 584 202 685 202 C 786 202 886 248 890 404 Q 842 366 792 404 Q 738 366 685 404 Q 632 366 578 404 Q 528 366 480 404 Z') });
+          r.push({ path: P('M 685 202 C 636 226 592 300 578 404 Q 632 366 685 404 Q 738 366 792 404 C 778 300 734 226 685 202 Z') });
+          return () => {};
+        }
+      },
+      // V - Van
+      {
+        l: 'V', w: 'Van',
+        draw(r) {
+          r.push({ path: pRoundRect(-10, 616, 1020, 144, 0) });
+          r.push({ path: pCloud(540, 206, 0.72) });
+          // Friendly boxy camper van body
+          r.push({ path: P('M 480 546 L 480 344 C 480 286 520 264 580 264 L 784 264 C 842 264 878 318 892 396 L 916 422 C 928 436 930 518 914 546 Z') });
+          // Roof stripe & side stripe
+          r.push({ path: pRoundRect(486, 444, 426, 36, 12) });
+          // 3 van windows
+          r.push({ path: pRoundRect(508, 306, 102, 104, 16) });
+          r.push({ path: pRoundRect(632, 306, 102, 104, 16) });
+          r.push({ path: P('M 756 306 L 814 306 C 842 306 862 344 870 410 L 756 410 Z') });
+          // Headlight & bumpers
+          r.push({ path: pEllipse(910, 456, 18, 28, 0) });
+          r.push({ path: pRoundRect(460, 514, 44, 34, 12) });
+          r.push({ path: pRoundRect(890, 514, 46, 34, 12) });
+          // Wheels + hubcaps
+          r.push({ path: pCircle(582, 560, 68) }); r.push({ path: pCircle(582, 560, 34) });
+          r.push({ path: pCircle(814, 560, 68) }); r.push({ path: pCircle(814, 560, 34) });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 6; ctx.lineCap = 'round';
+            ctx.setLineDash([34, 28]);
+            ctx.beginPath(); ctx.moveTo(40, 682); ctx.lineTo(960, 682); ctx.stroke();
+            ctx.setLineDash([]);
+          };
+        }
+      },
+      // W - Whale
+      {
+        l: 'W', w: 'Whale',
+        draw(r) {
+          // Ocean waves at bottom
+          r.push({ path: P('M -10 636 Q 150 614 320 636 Q 450 650 560 584 Q 670 554 780 584 Q 895 612 1010 578 L 1010 760 L -10 760 Z') });
+          // Cute water spout droplets!
+          r.push({ path: pEllipse(574, 224, 38, 22, -32) });
+          r.push({ path: pEllipse(654, 224, 38, 22, 32) });
+          r.push({ path: pCircle(614, 198, 20) });
+          // Tail fluke lobes
+          r.push({ path: P('M 848 394 C 862 324 918 310 924 358 C 928 394 888 418 854 416 Z') });
+          r.push({ path: P('M 848 412 C 896 410 936 442 918 480 C 902 512 854 480 838 424 Z') });
+          // Big happy chubby whale body
+          r.push({ path: P('M 464 468 C 454 334 544 276 646 286 C 728 294 762 374 848 396 L 848 434 C 794 494 734 574 606 574 C 508 574 470 530 464 468 Z') });
+          // Striped whale belly
+          r.push({ path: P('M 474 498 Q 574 510 666 566 C 562 584 490 554 474 498 Z') });
+          // Cute flipper & rosy cheek
+          r.push({ path: pEllipse(636, 486, 46, 26, 28) });
+          r.push({ path: pCircle(542, 464, 18) });
+          return (ctx) => {
+            drawCuteEye(ctx, 536, 418, 14, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            // Spout spray stems
+            ctx.beginPath();
+            ctx.moveTo(614, 286); ctx.quadraticCurveTo(604, 250, 588, 238);
+            ctx.moveTo(614, 286); ctx.quadraticCurveTo(624, 250, 640, 238);
+            ctx.stroke();
+            // Whale smile
+            ctx.beginPath(); ctx.moveTo(466, 476); ctx.quadraticCurveTo(516, 496, 560, 474); ctx.stroke();
+          };
+        }
+      },
+      // X - Xylophone
+      {
+        l: 'X', w: 'Xylophone',
+        draw(r) {
+          // Wooden support rails behind keys
+          r.push({ path: pRoundRect(466, 356, 434, 28, 12) });
+          r.push({ path: pRoundRect(466, 482, 434, 28, 12) });
+          // 6 graduated rainbow xylophone bars!
+          for (let i = 0; i < 6; i++) {
+            const x = 480 + i * 68;
+            const h = 300 - i * 28;
+            const y = 434 - h / 2;
+            r.push({ path: pRoundRect(x, y, 54, h, 18) });
+          }
+          // 2 cute xylophone mallet heads at top!
+          r.push({ path: pCircle(560, 210, 28) });
+          r.push({ path: pCircle(790, 210, 28) });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 6; ctx.lineCap = 'round';
+            // Mallet sticks
+            ctx.beginPath();
+            ctx.moveTo(582, 228); ctx.lineTo(664, 294);
+            ctx.moveTo(768, 228); ctx.lineTo(686, 294);
+            ctx.stroke();
+            // Little key pins
+            ctx.fillStyle = OUTLINE_COLOR;
+            for (let i = 0; i < 6; i++) {
+              const cx = 507 + i * 68;
+              ctx.beginPath();
+              ctx.arc(cx, 370, 5, 0, Math.PI * 2);
+              ctx.arc(cx, 496, 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          };
+        }
+      },
+      // Y - Yacht
+      {
+        l: 'Y', w: 'Yacht',
+        draw(r) {
+          addSunRegions(r, 868, 198, 36);
+          // Ocean waves
+          r.push({ path: P('M -10 634 Q 150 612 320 634 Q 445 648 555 576 Q 665 546 780 576 Q 895 604 1010 568 L 1010 760 L -10 760 Z') });
+          // Flag at top of mast
+          r.push({ path: P('M 668 164 L 748 186 L 668 208 Z') });
+          // Two big crisp sails!
+          r.push({ path: P('M 656 210 L 500 462 L 656 462 Z') });
+          r.push({ path: P('M 680 218 L 856 462 L 680 462 Z') });
+          // Boat hull + decorative stripe + portholes!
+          r.push({ path: P('M 476 476 L 888 476 L 836 580 L 528 580 Z') });
+          r.push({ path: P('M 498 518 L 866 518 L 852 548 L 512 548 Z') });
+          r.push({ path: pCircle(614, 502, 18) });
+          r.push({ path: pCircle(684, 502, 18) });
+          r.push({ path: pCircle(754, 502, 18) });
+          return (ctx) => {
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 7; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(668, 160); ctx.lineTo(668, 476); ctx.stroke();
+          };
+        }
+      },
+      // Z - Zebra
+      {
+        l: 'Z', w: 'Zebra',
+        draw(r) {
+          r.push({ path: P('M -10 648 Q 250 634 470 608 Q 740 574 1010 608 L 1010 760 L -10 760 Z') });
+          // Spiky mane tufts along neck
+          for (let i = 0; i < 4; i++) {
+            r.push({ path: pEllipse(688 + i * 10, 290 + i * 38, 28, 16, 22) });
+          }
+          // Tail + tuft
+          r.push({ path: pEllipse(896, 514, 18, 32, -24) });
+          // Legs & hooves
+          r.push({ path: pRoundRect(584, 516, 46, 126, 16) });
+          r.push({ path: pRoundRect(764, 516, 46, 126, 16) });
+          r.push({ path: pRoundRect(582, 616, 50, 32, 10) });
+          r.push({ path: pRoundRect(762, 616, 50, 32, 10) });
+          // Zebra body + neck
+          r.push({ path: P('M 558 344 C 550 426 566 534 652 538 L 784 538 C 858 538 884 468 854 420 C 826 376 742 384 686 388 C 662 390 650 356 648 318 L 568 318 Z') });
+          // Bold colourable zebra stripes!
+          r.push({ path: pRoundRect(660, 400, 28, 122, 12) });
+          r.push({ path: pRoundRect(722, 398, 28, 126, 12) });
+          r.push({ path: pRoundRect(784, 404, 28, 114, 12) });
+          // Ears + cute zebra head + dark-colourable muzzle!
+          r.push({ path: P('M 594 246 L 634 186 L 642 258 Z') });
+          r.push({ path: P('M 518 250 C 556 218 630 226 654 276 C 670 310 652 356 614 370 C 578 382 542 376 512 382 C 472 390 450 364 454 334 C 458 304 490 278 518 250 Z') });
+          r.push({ path: P('M 512 382 C 472 390 450 364 454 334 C 456 314 472 296 492 278 L 522 376 Z') });
+          return (ctx) => {
+            drawCuteEye(ctx, 574, 294, 13, false);
+            ctx.strokeStyle = OUTLINE_COLOR; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(466, 354); ctx.quadraticCurveTo(494, 368, 514, 352); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(862, 464); ctx.quadraticCurveTo(896, 470, 892, 496); ctx.stroke();
+          };
+        }
+      }
+    ];
+
+    ABC_DEFS.forEach((item) => {
+      PAGES.push({
+        id: `abc-${item.l.toLowerCase()}`,
+        title: `${item.l} - ${item.w}`,
+        cat: 'abc',
+        build() {
+          const r = [];
+          addLetterRegions(r, item.l);
+          const customOverlay = item.draw(r);
+          return {
+            regions: r,
+            overlay(ctx) {
+              drawAbcTitle(ctx, item.l, item.w);
+              if (customOverlay) customOverlay(ctx);
+            }
+          };
+        }
+      });
+    });
+
     // Pre-build each page with region 0 = full background canvas
     const BG_PATH = P(`M 0 0 H ${ART_W} V ${ART_H} H 0 Z`);
     const BUILT_PAGES = PAGES.map((def) => {
@@ -3135,14 +4005,20 @@
       });
     }
 
+    let galleryRenderSeq = 0;
+
     function openGallery() {
+      const mySeq = ++galleryRenderSeq;
       galleryGrid.innerHTML = '';
+      const queue = [];
+
       BUILT_PAGES.forEach((page, idx) => {
         if (activeCategory !== 'all' && page.cat !== activeCategory) return;
         const card = document.createElement('button');
         card.className = 'page-card' + (idx === currentPageIndex ? ' current' : '');
         const c = document.createElement('canvas');
-        paintThumbInto(c, page);
+        c.width = THUMB_W;
+        c.height = THUMB_H;
         const label = document.createElement('div');
         label.className = 'page-title';
         label.textContent = page.title;
@@ -3154,8 +4030,26 @@
           loadPage(idx, true);
         });
         galleryGrid.appendChild(card);
+        queue.push([c, page]);
       });
+
+      // Render first 8 immediately, then trickle remaining thumbnails in tiny batches so modal opens in < 5ms!
+      let i = 0;
+      function pumpBatch(limit) {
+        if (mySeq !== galleryRenderSeq) return;
+        let count = 0;
+        while (i < queue.length && count < limit) {
+          const [c, page] = queue[i++];
+          paintThumbInto(c, page);
+          count++;
+        }
+        if (i < queue.length) {
+          requestAnimationFrame(() => pumpBatch(6));
+        }
+      }
+
       galleryModal.classList.add('open');
+      pumpBatch(8);
     }
 
     document.getElementById('btn-gallery').addEventListener('click', () => {
